@@ -18,7 +18,7 @@ Python 3.10 or later is required. Download the wheel from the [latest GitHub rel
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.3.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.3.1-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -39,7 +39,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
 
-Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
+Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.1) for the import ZIP, Gallery bundle, artwork source, and checksums.
 
 ## Commands
 
