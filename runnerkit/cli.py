@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from .archive import from_directory, from_zip, pack, preview
-from .gallery import export_gallery
+from .gallery import export_gallery, verify_preview
 from .metadata import RunnerError
 
 
@@ -15,6 +15,7 @@ def main(argv: list[str] | None = None) -> int:
 
     check = commands.add_parser("check", help="Check a Gallery runner directory or import ZIP.")
     check.add_argument("source", type=Path)
+    check.add_argument("--preview", type=Path, help="Verify APNG timing and pixels against the runner.")
 
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
     build.add_argument("source", type=Path)
@@ -41,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
             preview(runner, args.output, args.duration)
         elif args.command == "gallery":
             export_gallery(runner, args.output, args.duration)
+        elif args.command == "check" and args.preview:
+            duration = verify_preview(runner, args.preview)
+            print(f"Preview matches all frames at {duration} ms per frame.")
     except (RunnerError, OSError) as error:
         print(f"runnerkit: {error}", file=sys.stderr)
         return 1
