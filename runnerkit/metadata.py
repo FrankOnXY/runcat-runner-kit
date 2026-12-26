@@ -22,9 +22,18 @@ def _text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def unique_json_object(pairs: list[tuple[str, object]]) -> dict:
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise RunnerError(f"Duplicate JSON key: {key}")
+        fields[key] = value
+    return fields
+
+
 def read_metadata(data: bytes) -> dict:
     try:
-        metadata = json.loads(data.decode("utf-8"))
+        metadata = json.loads(data.decode("utf-8"), object_pairs_hook=unique_json_object)
     except (UnicodeError, json.JSONDecodeError) as error:
         raise RunnerError("metadata.json must contain UTF-8 JSON.") from error
     if not isinstance(metadata, dict):
