@@ -68,5 +68,17 @@ class RunnerKitTests(unittest.TestCase):
             self.assertEqual([frame.info["duration"] for frame in ImageSequence.Iterator(image)], [48] * 12)
 
 
+    def test_preview_keeps_transparent_and_repeated_frames(self):
+        transparent = Image.new("RGBA", (24, 36))
+        transparent.save(self.frames / "test-runner-frame-1.png")
+        transparent.save(self.frames / "test-runner-frame-2.png")
+        runner = from_directory(self.runner)
+        output = self.root / "preview.png"
+        preview(runner, output, 48)
+        with Image.open(output) as image:
+            frames = [(frame.info["duration"], frame.tobytes()) for frame in ImageSequence.Iterator(image)]
+        self.assertEqual(frames, [(48, frame.tobytes()) for frame in runner.images])
+
+
 if __name__ == "__main__":
     unittest.main()

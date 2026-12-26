@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+from zlib import compress, crc32
 
 from PIL import Image
 
@@ -95,11 +97,31 @@ def pack(runner: Runner, output: Path) -> None:
             archive.writestr(info, contents)
 
 
+def _png_chunk(kind: bytes, data: bytes) -> bytes:
+    return struct_pack(">I", len(data)) + kind + data + struct_pack(">I", crc32(kind + data))
+
+
 def preview(runner: Runner, output: Path, duration: int) -> None:
     if not 20 <= duration <= 1000:
         raise RunnerError("Preview frame duration must be 20–1000 ms.")
+    width, height = runner.images[0].size
+    row_size = width * 4  # One byte per RGBA channel.
     with output.open("xb") as stream:
-        runner.images[0].save(
-            stream, format="PNG", save_all=True, append_images=runner.images[1:],
-            duration=duration, loop=0, disposal=1, blend=0,
-        )
+        stream.write(b"\x89PNG\r\n\x1a\n")
+        stream.write(_png_chunk(b"IHDR", struct_pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)))
+        stream.write(_png_chunk(b"acTL", struct_pack(">II", len(runner.images), 0)))
+        sequence = 0
+        for index, image in enumerate(runner.images):
+            # Encode complete source frames so that even transparent holds retain their timing.
+            control = struct_pack(">IIIIIHHBB", sequence, width, height, 0, 0, duration, 1000, 0, 0)
+            stream.write(_png_chunk(b"fcTL", control))
+            sequence += 1
+            pixels = image.tobytes()
+            rows = (b"\0" + pixels[start:start + row_size] for start in range(0, len(pixels), row_size))
+            compressed = compress(b"".join(rows))
+            if index == 0:
+                stream.write(_png_chunk(b"IDAT", compressed))
+            else:
+                stream.write(_png_chunk(b"fdAT", struct_pack(">I", sequence) + compressed))
+                sequence += 1
+        stream.write(_png_chunk(b"IEND", b""))
