@@ -10,8 +10,8 @@ from PIL import Image, ImageDraw
 
 SCALE = 7
 WIDTH, HEIGHT = 52, 36
-COUNT = 16
-FRAME_MS = 48
+COUNT = 24
+FRAME_MS = 32
 SLUG = 'lens-monk-run'
 
 INK = '#391E1B'
@@ -36,8 +36,8 @@ LEGS = [
     (0.6, 4.6, 0.4, 9.0, 3.0, 0.1),
     (-3.0, 4.1, -5.1, 8.5, 2.9, 0.8),
     (-4.9, 3.0, -9.4, 6.9, 2.4, 1.9),
-    (-4.1, 3.6, -8.1, 1.1, 2.4, -1.0),
-    (3.6, 0.6, -1.8, 4.1, 2.8, -0.9),
+    (-4.1, 3.2, -8.1, 0.5, 2.4, -1.0),
+    (4.2, 0.25, -1.5, 3.8, 2.8, -0.9),
     (6.0, 2.3, 5.1, 6.7, 3.1, -0.5),
 ]
 
@@ -153,7 +153,8 @@ def draw_arm(canvas, shoulder, phase, near):
 def render(index):
     phase = index / COUNT
     angle = phase * math.tau
-    bob = 0.44 - 0.47 * math.cos(angle * 2 - 0.75)
+    # Two impacts and two aerial phases fit one complete stride.
+    bob = 0.36 - 0.59 * math.cos(angle * 2 - 0.75)
     lateral = 0.32 * math.sin(angle)
     sway = math.sin(angle - 0.25)
     cx = lateral
