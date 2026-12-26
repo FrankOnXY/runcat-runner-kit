@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RunCat Runner Kit 校验自定义跑者、生成预览，并打包 RunCat Neo 可以导入的 ZIP。">
+  <title>RunCat Runner Kit · 自定义跑者制作工具</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" hreflang="en" href="en.html">
+  <link rel="stylesheet" href="style.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="wordmark" href="./"><img src="assets/icon.png" width="34" height="34" alt="">RunCat Runner Kit</a>
+    <nav aria-label="站点导航">
+      <a href="#guide">使用</a>
+      <a href="#tutorial">视频</a>
+      <a href="#downloads">下载</a>
+      <a href="en.html" lang="en">English</a>
+    </nav>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">制作你的<br>菜单栏跑者</h1>
+        <p>校验动画帧，预览完整步态，生成 RunCat Neo 可直接导入的 ZIP。</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#downloads">下载跑者和工具</a>
+          <a class="button secondary" href="#tutorial">观看使用视频</a>
+        </div>
+      </div>
+      <section class="demo" aria-label="跑者演示">
+        <div class="demo-title">
+          <h2>镜僧跑步</h2>
+          <p>24 帧 · 36 × 36 px</p>
+        </div>
+        <div class="stage" data-stage>
+          <div class="sprite" data-sprite role="img" aria-label="戴深色眼镜、穿橙色袍子的镜僧跑者"></div>
+        </div>
+        <div class="demo-controls">
+          <button type="button" data-play data-pause-label="暂停" data-play-label="播放">暂停</button>
+          <button type="button" data-theme data-dark-label="深色背景" data-light-label="浅色背景">深色背景</button>
+          <label>速度
+            <select data-speed>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    </section>
+
+    <section class="section" id="guide">
+      <div>
+        <h2>从帧图到导入包</h2>
+        <p><code>runnerkit check</code> 检查多语种名称、帧尺寸和顺序。<code>gallery</code> 导出附带同帧时长 APNG 的投稿目录。<code>pack</code> 输出导入 ZIP。</p>
+        <p>已经有 ZIP 时，可直接在 RunCat Neo 的 <strong>设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入</strong> 中打开。</p>
+      </div>
+      <pre><code>runnerkit check lens-monk-run.zip
+runnerkit gallery lens-monk-run.zip work/lens-monk-run --duration 32
+runnerkit pack work/lens-monk-run import.zip</code></pre>
+    </section>
+
+    <section class="section" id="tutorial">
+      <div>
+        <h2>使用视频</h2>
+        <p>从校验样例和生成可投稿目录，到导入 RunCat Neo。命令输出来自实际运行。</p>
+        <a href="tutorial-transcript.html">查看命令与文字版</a>
+      </div>
+      <video controls playsinline preload="metadata" poster="assets/tutorial-poster.jpg" aria-label="RunCat Runner Kit 使用视频">
+        <source src="assets/tutorial.mp4" type="video/mp4">
+        <track kind="subtitles" src="assets/tutorial.zh.vtt" srclang="zh-CN" label="简体中文" default>
+        <track kind="subtitles" src="assets/tutorial.en.vtt" srclang="en" label="English">
+      </video>
+    </section>
+
+    <section class="downloads" id="downloads">
+      <h2>发行构件</h2>
+      <p>在 GitHub 下载已测试的 v0.3.0 文件。导入 ZIP 可以直接使用，Python 工具需要 3.10 或以上版本。</p>
+      <ul class="artifact-list">
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/lens-monk-run.zip">镜僧跑步 · 导入 ZIP</a><span>在 RunCat Neo 中打开</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/runcat_runner_kit-0.3.0-py3-none-any.whl">RunCat Runner Kit · Python wheel</a><span>安装 CLI</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/lens-monk-gallery.zip">Gallery 投稿目录</a><span>包含帧、元数据与 APNG</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/lens-monk-artwork-source.zip">跑者绘制源码</a><span>可重新生成 24 帧</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/SHA256SUMS">SHA-256 校验和</a><span>核对下载文件完整性</span></li>
+      </ul>
+      <a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.0">完整发布页</a>
+    </section>
+  </main>
+  <footer class="site-footer shell">
+    <span>RunCat Runner Kit · 适配 RunCat Neo 的独立开源工具 · MIT</span>
+    <a href="https://github.com/FrankOnXY/runcat-runner-kit">GitHub</a>
+    <a href="https://github.com/runcat-dev/RunnerGallery/pull/148">Gallery 投稿</a>
+  </footer>
+</body>
+</html>
