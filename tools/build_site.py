@@ -1,6 +1,7 @@
 """Assemble and verify the project's static documentation site."""
 
 from html.parser import HTMLParser
+from importlib.metadata import version
 import json
 from pathlib import Path
 import shutil
@@ -48,9 +49,10 @@ def main(output: Path) -> None:
     metrics = quality_report(runner, duration)
     (assets / "runner-evidence.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
 
+    package_version = version("runcat-runner-kit")
     for page in output.glob("*.html"):
         refs = AssetReferences()
-        rendered = page.read_text(encoding="utf-8")
+        rendered = page.read_text(encoding="utf-8").replace("{{release_version}}", package_version)
         for name in ("distinct_frames", "frame_ms", "cycle_ms", "localized_names"):
             rendered = rendered.replace("{{" + name + "}}", str(metrics[name]))
         page.write_text(rendered, encoding="utf-8")
