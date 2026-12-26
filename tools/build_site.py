@@ -1,6 +1,7 @@
 """Assemble and verify the project's static documentation site."""
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -8,7 +9,9 @@ from urllib.parse import unquote, urlsplit
 
 from PIL import Image
 
+from inspect_runner import quality_report
 from runnerkit.archive import from_zip
+from runnerkit.gallery import verify_preview
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,9 +44,17 @@ def main(output: Path) -> None:
     atlas.save(assets / "atlas.png")
     runner.images[0].save(assets / "first.png")
 
+    duration = verify_preview(runner, ROOT / "docs/media/lens-monk-preview.png")
+    metrics = quality_report(runner, duration)
+    (assets / "runner-evidence.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+
     for page in output.glob("*.html"):
         refs = AssetReferences()
-        refs.feed(page.read_text(encoding="utf-8"))
+        rendered = page.read_text(encoding="utf-8")
+        for name in ("distinct_frames", "frame_ms", "cycle_ms", "localized_names"):
+            rendered = rendered.replace("{{" + name + "}}", str(metrics[name]))
+        page.write_text(rendered, encoding="utf-8")
+        refs.feed(rendered)
         for path in refs.paths:
             if not (output / path).exists():
                 raise SystemExit(f"{page.name} refers to missing {path}")

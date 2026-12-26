@@ -77,6 +77,23 @@ runnerkit pack work/lens-monk-run import.zip</code></pre>
       </video>
     </section>
 
+    <section class="section" id="compatibility">
+      <div>
+        <h2>兼容性与测试</h2>
+        <p>镜僧跑步样例已通过 RunCat Neo 1.3.0 原生 ZIP 导入测试。命令行工具需要 Python 3.10+，CI 在 Ubuntu 和 Windows 上运行。macOS ImageIO 负责复核样例帧和 APNG 的解码。</p>
+        <a href="https://github.com/FrankOnXY/runcat-runner-kit/actions/workflows/ci.yml">查看 CI</a> ·
+        <a href="https://github.com/runcat-dev/RunnerGallery/pull/148">查看 Gallery 投稿状态</a>
+      </div>
+      <div>
+        <dl class="facts">
+          <div><dt>独立动画帧</dt><dd>{{distinct_frames}}</dd></div>
+          <div><dt>每帧时长</dt><dd>{{frame_ms}} ms</dd></div>
+          <div><dt>单次循环</dt><dd>{{cycle_ms}} ms</dd></div>
+          <div><dt>本地化名称</dt><dd>{{localized_names}}</dd></div>
+        </dl>
+        <a href="assets/runner-evidence.json">样例验收数据（JSON）</a>
+      </div>
+    </section>
     <section class="downloads" id="downloads">
       <h2>发行构件</h2>
       <p>在 GitHub 下载已测试的 v0.3.1 文件。导入 ZIP 可以直接使用，Python 工具需要 3.10 或以上版本。</p>
