@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
+from shutil import rmtree
 from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from zlib import compress, crc32
@@ -133,3 +134,23 @@ def preview(runner: Runner, output: Path, duration: int) -> None:
                 stream.write(_png_chunk(b"fdAT", struct_pack(">I", sequence) + compressed))
                 sequence += 1
         stream.write(_png_chunk(b"IEND", b""))
+
+
+
+def write_directory(runner: Runner, output: Path, *, duration: int | None = None) -> None:
+    """Write a new editable folder from validated, in-memory runner data."""
+    if output.name != runner.slug:
+        raise RunnerError(f"Name the output directory {runner.slug}.")
+    # Exclusive mkdir prevents competing writers from taking over an existing folder.
+    output.mkdir()
+    try:
+        frames = output / "frames"
+        frames.mkdir()
+        (output / "metadata.json").write_bytes(runner.metadata_bytes)
+        for name in runner.names:
+            (frames / name).write_bytes(runner.frames[name])
+        if duration is not None:
+            preview(runner, output / "preview.png", duration)
+    except (OSError, RunnerError):
+        rmtree(output, ignore_errors=True)
+        raise

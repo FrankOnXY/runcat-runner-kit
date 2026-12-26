@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from .archive import Runner, from_directory, from_zip, pack, preview
+from .archive import Runner, from_directory, from_zip, pack, preview, write_directory
 from .gallery import export_gallery, verify_preview
 from .metadata import RunnerError
 
@@ -49,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("source", type=Path)
     build.add_argument("output", type=Path)
 
+    extract = commands.add_parser("extract", help="Extract a validated ZIP into an editable directory.")
+    extract.add_argument("source", type=Path)
+    extract.add_argument("output", type=Path)
+
     animate = commands.add_parser("preview", help="Build a looping APNG from a runner.")
     animate.add_argument("source", type=Path)
     animate.add_argument("output", type=Path)
@@ -64,9 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "pack" and not args.source.is_dir():
             raise RunnerError("For pack, pass the Gallery runner directory.")
+        if args.command == "extract" and args.source.is_dir():
+            raise RunnerError("For extract, pass an import ZIP.")
         runner = from_directory(args.source) if args.source.is_dir() else from_zip(args.source)
         if args.command == "pack":
             pack(runner, args.output)
+        elif args.command == "extract":
+            write_directory(runner, args.output)
         elif args.command == "preview":
             preview(runner, args.output, args.duration)
         elif args.command == "gallery":
