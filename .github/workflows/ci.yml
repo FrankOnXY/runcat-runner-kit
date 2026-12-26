@@ -81,6 +81,9 @@ jobs:
           cp site/assets/tutorial.mp4 dist/lens-monk-tutorial.mp4
           cp site/assets/tutorial.zh.vtt dist/lens-monk-tutorial.zh.vtt
           cp site/assets/tutorial.en.vtt dist/lens-monk-tutorial.en.vtt
+          python -m runnerkit.cli check dist/lens-monk-run.zip --preview dist/lens-monk-preview.png --json > "$RUNNER_TEMP/release-runner-report.json"
+          python -m zipfile -e dist/lens-monk-gallery.zip "$RUNNER_TEMP/release-gallery"
+          python -m runnerkit.cli gallery-check "$RUNNER_TEMP/release-gallery/runners/lens-monk-run"
           python tools/build_release_manifest.py dist "$GITHUB_SHA"
           (cd dist && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
