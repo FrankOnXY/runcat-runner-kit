@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 from .archive import Runner, from_directory, from_zip, pack, preview, write_directory
-from .gallery import export_gallery, verify_preview
+from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError
 
 
@@ -63,9 +63,18 @@ def main(argv: list[str] | None = None) -> int:
     gallery.add_argument("output", type=Path)
     gallery.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
 
+    submission = commands.add_parser("gallery-check", help="Check a prepared Gallery submission.")
+    submission.add_argument("source", type=Path)
+    submission.add_argument("--manifest", type=Path, help="Verify membership in the source Gallery manifest.")
+    submission.add_argument("--json", action="store_true", help="Write a versioned JSON report.")
+
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "gallery-check":
+            runner, duration = check_submission(args.source, args.manifest)
+            _print_report(runner, duration, args.json)
+            return 0
         if args.command == "pack" and not args.source.is_dir():
             raise RunnerError("For pack, pass the Gallery runner directory.")
         if args.command == "extract" and args.source.is_dir():
