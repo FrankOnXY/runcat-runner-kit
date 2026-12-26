@@ -1,7 +1,9 @@
 """Create and inspect the ZIP format consumed by RunCat Neo."""
 
 from dataclasses import dataclass
+from itertools import islice
 from pathlib import Path
+from shutil import rmtree
 from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from zlib import compress, crc32
@@ -42,15 +44,21 @@ def _bounded_read(path: Path) -> bytes:
 
 def from_directory(path: Path) -> Runner:
     slug = check_slug(path.name)
-    paths = list((path / "frames").iterdir())
-    for frame in paths:
-        frame_key(frame.name)
-        if not frame.is_file() or frame.is_symlink():
-            raise RunnerError(f"Expected a regular PNG: {frame.name}")
+    frames_dir = path / "frames"
+    metadata = path / "metadata.json"
+    if frames_dir.is_symlink() or not frames_dir.is_dir():
+        raise RunnerError("Expected a regular frames/ directory.")
+    if metadata.is_symlink() or not metadata.is_file():
+        raise RunnerError("Expected a regular metadata.json file.")
+    paths = list(islice(frames_dir.iterdir(), 31))
     if len(paths) > 30:
         raise RunnerError("A runner accepts at most 30 PNG frames.")
+    for frame in paths:
+        frame_key(frame.name)
+        if frame.is_symlink() or not frame.is_file():
+            raise RunnerError(f"Expected a regular PNG: {frame.name}")
     frames = {frame.name: _bounded_read(frame) for frame in paths}
-    return _runner(slug, _bounded_read(path / "metadata.json"), frames)
+    return _runner(slug, _bounded_read(metadata), frames)
 
 
 def from_zip(path: Path) -> Runner:
@@ -126,3 +134,23 @@ def preview(runner: Runner, output: Path, duration: int) -> None:
                 stream.write(_png_chunk(b"fdAT", struct_pack(">I", sequence) + compressed))
                 sequence += 1
         stream.write(_png_chunk(b"IEND", b""))
+
+
+
+def write_directory(runner: Runner, output: Path, *, duration: int | None = None) -> None:
+    """Write a new editable folder from validated, in-memory runner data."""
+    if output.name != runner.slug:
+        raise RunnerError(f"Name the output directory {runner.slug}.")
+    # Exclusive mkdir prevents competing writers from taking over an existing folder.
+    output.mkdir()
+    try:
+        frames = output / "frames"
+        frames.mkdir()
+        (output / "metadata.json").write_bytes(runner.metadata_bytes)
+        for name in runner.names:
+            (frames / name).write_bytes(runner.frames[name])
+        if duration is not None:
+            preview(runner, output / "preview.png", duration)
+    except (OSError, RunnerError):
+        rmtree(output, ignore_errors=True)
+        raise

@@ -37,6 +37,7 @@ h1 { font-size: clamp(3.2rem, 7vw, 5.7rem); line-height: 1.02; font-weight: 775;
 .stage { min-height: 247px; display: grid; place-items: center; background: #f5ecdb; }
 .stage[data-dark] { background: #211c1a; }
 .sprite { width: 180px; aspect-ratio: 1; background: url("assets/first.png") center / contain no-repeat; image-rendering: pixelated; }
+.stage[data-native] .sprite { width: 36px; }
 .sprite[data-ready] { background-image: url("assets/atlas.png"); background-size: 2400% 100%; }
 .demo-controls { align-items: center; padding: 14px 20px; }
 .demo-controls button, .demo-controls select { padding: 6px 9px; border: 1px solid var(--edge); background: var(--tile); border-radius: 6px; color: var(--ink); }
@@ -65,3 +66,8 @@ video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #282
   h1 { font-size: clamp(3.25rem, 10vw, 4.8rem); }
   .artifact-list li { align-items: flex-start; flex-direction: column; gap: 4px; }
 }
+
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--edge); border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; margin: 0 0 16px; }
+.facts div { padding: 14px 18px; background: var(--tile); }
+.facts dt { font-size: .91rem; color: var(--subdued); }
+.facts dd { margin: 4px 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }

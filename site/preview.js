@@ -2,6 +2,7 @@ const stage = document.querySelector("[data-stage]");
 const sprite = document.querySelector("[data-sprite]");
 const playButton = document.querySelector("[data-play]");
 const themeButton = document.querySelector("[data-theme]");
+const sizeButton = document.querySelector("[data-size]");
 const speed = document.querySelector("[data-speed]");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const frames = 24;
@@ -36,10 +37,18 @@ function setDark(next) {
   themeButton.setAttribute("aria-pressed", String(next));
 }
 
+function setNativeSize(next) {
+  stage.toggleAttribute("data-native", next);
+  sizeButton.textContent = next ? sizeButton.dataset.zoomLabel : sizeButton.dataset.nativeLabel;
+  sizeButton.setAttribute("aria-pressed", String(next));
+}
+
 sprite.dataset.ready = "";
+setNativeSize(false);
 setDark(false);
 setPlaying(!reducedMotion.matches);
 
 playButton.addEventListener("click", () => setPlaying(!playing));
+sizeButton.addEventListener("click", () => setNativeSize(!stage.hasAttribute("data-native")));
 themeButton.addEventListener("click", () => setDark(!stage.hasAttribute("data-dark")));
 reducedMotion.addEventListener("change", (event) => setPlaying(!event.matches));

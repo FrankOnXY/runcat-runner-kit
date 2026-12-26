@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish tested main-branch artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Verify tag and resolve successful CI run
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected tag v$version."
+            exit 1
+          fi
+          commit=$(git rev-parse HEAD)
+          run=$(gh run list --workflow ci.yml --branch main --event push --commit "$commit" \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "$run" ]]; then
+            echo "::error::Wait for CI to pass on main for $commit, then rerun this workflow."
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Publishing artifacts from https://github.com/$GH_REPO/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download and verify artifacts from that CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CI_RUN: ${{ steps.ci.outputs.run }}
+          RELEASE_VERSION: ${{ steps.ci.outputs.version }}
+          RELEASE_COMMIT: ${{ steps.ci.outputs.commit }}
+        run: |
+          gh run download "$CI_RUN" --name release-library --dir dist
+          python -m pip install .
+          runnerkit verify-release dist --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT"
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ steps.ci.outputs.version }}
+          RELEASE_COMMIT: ${{ steps.ci.outputs.commit }}
+        run: |
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == "true" ]]; then
+              gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            fi
+            gh release download "$GITHUB_REF_NAME" --pattern '*' --dir published
+            runnerkit verify-release published --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT"
+            cmp dist/RELEASE-MANIFEST.json published/RELEASE-MANIFEST.json
+            if [[ "$draft" == "true" ]]; then
+              gh release edit "$GITHUB_REF_NAME" --draft=false
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag
+          fi

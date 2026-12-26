@@ -8,6 +8,7 @@ from PIL import Image, UnidentifiedImageError
 from .metadata import RunnerError, check_slug
 
 ENTRY_LIMIT = 512 * 1024
+PNG_HEADER = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
 FRAME = re.compile(r"(?P<slug>[a-z0-9-]+)-frame-(?P<index>0|[1-9][0-9]*)\.png")
 
 
@@ -21,12 +22,12 @@ def frame_key(name: str) -> tuple[str, int]:
 def decode_png(data: bytes, name: str) -> Image.Image:
     if len(data) > ENTRY_LIMIT:
         raise RunnerError(f"{name} exceeds 512 KiB.")
-    if len(data) < 29 or data[12:16] != b"IHDR" or data[28] != 0:
+    if len(data) < 29 or not data.startswith(PNG_HEADER) or data[28] != 0:
         raise RunnerError(f"{name} must be a non-interlaced PNG.")
     try:
         with Image.open(BytesIO(data)) as image:
-            if image.format != "PNG" or getattr(image, "n_frames", 1) != 1:
-                raise RunnerError(f"{name} must contain one PNG frame.")
+            if image.format != "PNG" or image.get_format_mimetype() == "image/apng":
+                raise RunnerError(f"{name} must be a static PNG.")
             width, height = image.size
             if not 10 <= width <= 100 or height != 36:
                 raise RunnerError(f"{name} must be 10–100 px wide and exactly 36 px tall.")
