@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from .archive import from_directory, from_zip, pack, preview
+from .gallery import export_gallery
 from .metadata import RunnerError
 
 
@@ -24,6 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     animate.add_argument("output", type=Path)
     animate.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
 
+    gallery = commands.add_parser("gallery", help="Prepare a Runner Gallery submission directory.")
+    gallery.add_argument("source", type=Path)
+    gallery.add_argument("output", type=Path)
+    gallery.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "pack" and not args.source.is_dir():
@@ -33,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
             pack(runner, args.output)
         elif args.command == "preview":
             preview(runner, args.output, args.duration)
+        elif args.command == "gallery":
+            export_gallery(runner, args.output, args.duration)
     except (RunnerError, OSError) as error:
         print(f"runnerkit: {error}", file=sys.stderr)
         return 1
