@@ -15,18 +15,18 @@ FRAME_MS = 32
 SLUG = 'lens-monk-run'
 
 INK = '#391E1B'
-INK_DARK = '#20212B'
-GLASS = '#253138'
+INK_DARK = '#181923'
+GLASS = '#152F32'
 GLASS_LIGHT = '#427980'
-LENS_GLINT = '#B9F0E7'
+LENS_GLINT = '#D0F8E6'
 SKIN = '#FFC98A'
 SKIN_LIGHT = '#FFE0A7'
 SKIN_DARK = '#E89254'
-ORANGE = '#F58220'
-ORANGE_LIGHT = '#FFAA43'
+ORANGE = '#FA8A29'
+ORANGE_LIGHT = '#FFB953'
 ORANGE_DARK = '#BF4C20'
 ROBE_SHADOW = '#81351F'
-SASH = '#FFE2A4'
+SASH = '#FFE5A9'
 
 # One gait cycle per limb, with the opposite limbs half a cycle out of phase.
 # A foot travels back on the ground before folding up under the robe.
@@ -225,8 +225,8 @@ def render(index):
     canvas.stroke(head([(34.3, 9.15), (36.55, 8.95)]), 1.3, INK_DARK)
     canvas.glass(29.8 + hx, 7.32 + hy, 5.65, 4.9)
     canvas.glass(36.35 + hx, 7.0 + hy, 5.0, 4.4)
-    canvas.stroke(head([(30.85, 9.43), (32.0, 8.41), (33.3, 8.41)]), 0.68, LENS_GLINT)
-    canvas.stroke(head([(37.30, 8.75), (38.25, 7.94), (39.12, 7.94)]), 0.62, GLASS_LIGHT)
+    canvas.stroke(head([(30.85, 9.43), (32.0, 8.41), (33.3, 8.41)]), 0.86, LENS_GLINT)
+    canvas.stroke(head([(37.30, 8.75), (38.25, 7.94), (39.12, 7.94)]), 0.77, GLASS_LIGHT)
     canvas.stroke(head([(36.1, 13.15), (37.23, 13.5), (38.27, 13.04)]), 0.72, INK)
     return canvas.image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
 
