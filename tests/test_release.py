@@ -1,0 +1,78 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from runnerkit.cli import main
+from runnerkit.metadata import RunnerError
+from runnerkit.release import CHECKSUMS, MANIFEST, verify_release, write_manifest
+
+VERSION = "0.4.0"
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name)
+        (self.directory / "sample.zip").write_bytes(b"sample")
+        (self.directory / "runner.whl").write_bytes(b"wheel")
+        self.manifest = write_manifest(self.directory, VERSION, COMMIT)
+
+    def test_manifest_is_deterministic_across_directories(self):
+        with TemporaryDirectory() as other:
+            other = Path(other)
+            for name in ("runner.whl", "sample.zip"):
+                (other / name).write_bytes((self.directory / name).read_bytes())
+            write_manifest(other, VERSION, COMMIT)
+            for name in (MANIFEST, CHECKSUMS):
+                self.assertEqual((other / name).read_bytes(), (self.directory / name).read_bytes())
+
+    def test_cli_can_require_a_version_and_commit(self):
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            result = main(["verify-release", str(self.directory), "--version", VERSION, "--commit", COMMIT])
+        self.assertEqual(result, 0, stderr.getvalue())
+        self.assertIn(f"Verified 2 assets for v{VERSION}", stdout.getvalue())
+
+    def test_wrong_version_and_commit_fail(self):
+        with self.assertRaisesRegex(RunnerError, "Expected version"):
+            verify_release(self.directory, version="0.3.1")
+        with self.assertRaisesRegex(RunnerError, "Expected commit"):
+            verify_release(self.directory, commit="0" * 40)
+
+    def test_same_size_changed_bytes_fail(self):
+        (self.directory / "sample.zip").write_bytes(b"broken")
+        with self.assertRaisesRegex(RunnerError, "SHA-256 mismatch: sample.zip"):
+            verify_release(self.directory)
+
+    def test_missing_and_unlisted_files_fail(self):
+        extra = self.directory / "extra.json"
+        extra.touch()
+        with self.assertRaisesRegex(RunnerError, "Unexpected release files"):
+            verify_release(self.directory)
+        extra.unlink()
+        (self.directory / "sample.zip").unlink()
+        with self.assertRaisesRegex(RunnerError, "Missing release files: sample.zip"):
+            verify_release(self.directory)
+
+    def test_manifest_rejects_paths_and_duplicates(self):
+        with self.subTest("path"):
+            manifest = json.loads((self.directory / MANIFEST).read_text(encoding="utf-8"))
+            manifest["assets"][0]["name"] = "../outside"
+            (self.directory / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(RunnerError, "Invalid release asset name"):
+                verify_release(self.directory)
+        with self.subTest("duplicate"):
+            data = json.dumps(self.manifest).replace('"commit":', '"commit": null, "commit":', 1)
+            (self.directory / MANIFEST).write_text(data, encoding="utf-8")
+            with self.assertRaisesRegex(RunnerError, "Duplicate JSON key: commit"):
+                verify_release(self.directory)
+
+    def test_checksum_sidecar_covers_the_manifest(self):
+        (self.directory / MANIFEST).write_bytes((self.directory / MANIFEST).read_bytes() + b"\n")
+        with self.assertRaisesRegex(RunnerError, "SHA256SUMS"):
+            verify_release(self.directory)
