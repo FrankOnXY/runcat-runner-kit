@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "runcat-runner-kit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Validate and package original RunCat Neo runners"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=11.3,<13"]
@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 readme = "README.md"
 
 [project.urls]
+Homepage = "https://frankonxy.github.io/runcat-runner-kit/"
 Repository = "https://github.com/FrankOnXY/runcat-runner-kit"
 Issues = "https://github.com/FrankOnXY/runcat-runner-kit/issues"
 
