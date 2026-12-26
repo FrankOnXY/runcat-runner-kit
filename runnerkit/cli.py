@@ -1,0 +1,47 @@
+"""Command-line interface for RunCat Neo runner assets."""
+
+import argparse
+from pathlib import Path
+import sys
+
+from .archive import from_directory, from_zip, pack, preview
+from .metadata import RunnerError
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    check = commands.add_parser("check", help="Check a Gallery runner directory or import ZIP.")
+    check.add_argument("source", type=Path)
+
+    build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
+    build.add_argument("source", type=Path)
+    build.add_argument("output", type=Path)
+
+    animate = commands.add_parser("preview", help="Build a looping APNG from a runner.")
+    animate.add_argument("source", type=Path)
+    animate.add_argument("output", type=Path)
+    animate.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
+
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "pack" and not args.source.is_dir():
+            raise RunnerError("For pack, pass the Gallery runner directory.")
+        runner = from_directory(args.source) if args.source.is_dir() else from_zip(args.source)
+        if args.command == "pack":
+            pack(runner, args.output)
+        elif args.command == "preview":
+            preview(runner, args.output, args.duration)
+    except (RunnerError, OSError) as error:
+        print(f"runnerkit: {error}", file=sys.stderr)
+        return 1
+
+    width, height = runner.images[0].size
+    name = runner.metadata["displayName"]["en"]
+    print(f"{name} · {len(runner.names)} frames · {width}×{height} · {runner.metadata['type']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
