@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使用视频文字版 · RunCat Runner Kit</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header shell"><a class="wordmark" href="./">RunCat Runner Kit</a><nav aria-label="章节"><a href="./#tutorial">返回视频</a><a href="#english" lang="en">English</a></nav></header>
+  <main class="shell">
+    <section class="downloads">
+      <h1>使用视频文字版</h1>
+      <ol>
+        <li>准备「镜僧跑步」及对应的 APNG 预览。样例为 36 × 36 px、24 帧，每帧 32 毫秒。</li>
+        <li>校验 ZIP，并让工具逐帧核对预览像素和时长。</li>
+        <li>生成 Gallery 投稿目录和可导入的 ZIP。</li>
+        <li>在 RunCat Neo 的跑者设置中选择从 ZIP 导入，并打开 import.zip。</li>
+      </ol>
+      <pre><code>runnerkit check lens-monk-run.zip --preview preview.png
+runnerkit gallery lens-monk-run.zip lens-monk-run --duration 32
+runnerkit pack lens-monk-run import.zip</code></pre>
+    </section>
+    <section class="downloads" id="english" lang="en">
+      <h2>English transcript</h2>
+      <ol>
+        <li>Download the Lens Monk Run archive and its APNG preview. The sample has 24 frames at 36 × 36 px and 32 ms per frame.</li>
+        <li>Check the archive and verify each preview frame against its source pixels.</li>
+        <li>Generate the Gallery directory and an import ZIP using the commands shown above.</li>
+        <li>In the RunCat Neo runner settings, choose Import from ZIP and open import.zip.</li>
+      </ol>
+      <a href="en.html#downloads">Open the download library</a>
+    </section>
+  </main>
+</body>
+</html>

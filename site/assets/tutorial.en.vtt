@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:04.800
+Lens Monk Run uses 24 frames in a 768 ms running cycle.
+
+00:00:05.100 --> 00:00:13.900
+Use check to verify the ZIP and APNG. All 24 frames match at 32 ms each.
+
+00:00:14.200 --> 00:00:24.700
+Export the submission folder with gallery, then generate an import ZIP with pack.
+
+00:00:25.200 --> 00:00:33.900
+In the RunCat Neo runner settings, choose Import from ZIP and open import.zip.
+
+00:00:34.200 --> 00:00:38.800
+Download the tools, example runner, and artwork source from the project site.
