@@ -1,12 +1,39 @@
 """Command-line interface for RunCat Neo runner assets."""
 
 import argparse
+import json
 from pathlib import Path
 import sys
 
-from .archive import from_directory, from_zip, pack, preview
+from .archive import Runner, from_directory, from_zip, pack, preview
 from .gallery import export_gallery, verify_preview
 from .metadata import RunnerError
+
+
+
+def _print_report(runner: Runner, duration: int | None, structured: bool) -> None:
+    width, height = runner.images[0].size
+    if structured:
+        print(json.dumps({
+            "schema_version": 1,
+            "slug": runner.slug,
+            "display_names": runner.metadata["displayName"],
+            "author": runner.metadata["author"],
+            "type": runner.metadata["type"],
+            "tags": runner.metadata["tags"],
+            "width": width,
+            "height": height,
+            "frame_count": len(runner.names),
+            "preview": None if duration is None else {
+                "frame_ms": duration,
+                "cycle_ms": duration * len(runner.names),
+            },
+        }, sort_keys=True))
+        return
+    if duration is not None:
+        print(f"Preview matches all frames at {duration} ms per frame.")
+    name = runner.metadata["displayName"]["en"]
+    print(f"{name} · {len(runner.names)} frames · {width}×{height} · {runner.metadata['type']}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
 
     check = commands.add_parser("check", help="Check a Gallery runner directory or import ZIP.")
     check.add_argument("source", type=Path)
+    check.add_argument("--json", action="store_true", help="Write a versioned JSON report.")
     check.add_argument("--preview", type=Path, help="Verify APNG timing and pixels against the runner.")
 
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
@@ -32,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     gallery.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
 
     args = parser.parse_args(argv)
+    duration = None
     try:
         if args.command == "pack" and not args.source.is_dir():
             raise RunnerError("For pack, pass the Gallery runner directory.")
@@ -44,14 +73,11 @@ def main(argv: list[str] | None = None) -> int:
             export_gallery(runner, args.output, args.duration)
         elif args.command == "check" and args.preview:
             duration = verify_preview(runner, args.preview)
-            print(f"Preview matches all frames at {duration} ms per frame.")
     except (RunnerError, OSError) as error:
         print(f"runnerkit: {error}", file=sys.stderr)
         return 1
 
-    width, height = runner.images[0].size
-    name = runner.metadata["displayName"]["en"]
-    print(f"{name} · {len(runner.names)} frames · {width}×{height} · {runner.metadata['type']}")
+    _print_report(runner, duration, getattr(args, "json", False))
     return 0
 
 
