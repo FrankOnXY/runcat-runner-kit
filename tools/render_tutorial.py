@@ -52,9 +52,11 @@ def panel(
         draw.rounded_rectangle((84, 311, box_end, 602), radius=13, fill="#332922", outline="#60483a")
         y = 346
         for line in lines:
-            if line.startswith("$ "):
-                line = line.replace(" --duration ", "\\n    --duration ")
-            for part in line.splitlines():
+            parts = [line]
+            if line.startswith("$ ") and " --duration " in line:
+                command, duration = line.split(" --duration ", 1)
+                parts = [command + " " + chr(92), "    --duration " + duration]
+            for part in parts:
                 draw.text((106, y), part, fill="#fff0d2", font=mono)
                 y += 34
     if with_runner:
