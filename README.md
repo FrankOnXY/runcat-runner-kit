@@ -9,7 +9,7 @@
 
 [Project site](https://frankonxy.github.io/runcat-runner-kit/en.html) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases) · [Issue tracker](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
-RunCat Runner Kit is an independent command-line utility for preparing custom runners for RunCat Neo. It validates runner metadata and animation frames, creates an importable ZIP, and renders a looping APNG preview. All commands process files locally.
+RunCat Runner Kit is an independent command-line utility for preparing custom runners for RunCat Neo. It validates runner metadata and animation frames, creates an importable ZIP, and renders a looping APNG preview. It can also unpack an existing runner for editing, preflight a Gallery submission and verify a complete release download. All commands process files locally.
 
 ## Install
 
@@ -18,7 +18,7 @@ Python 3.10 or later is required. Download the wheel from the [latest GitHub rel
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.3.1-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.4.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -31,7 +31,7 @@ The commands below use the included [Lens Monk Run example](examples/lens-monk-r
 ```sh
 runnerkit check examples/lens-monk-run.zip
 runnerkit preview examples/lens-monk-run.zip preview.png --duration 32
-unzip examples/lens-monk-run.zip -d lens-monk-run
+runnerkit extract examples/lens-monk-run.zip lens-monk-run
 runnerkit pack lens-monk-run lens-monk-run.zip
 ```
 
@@ -39,18 +39,21 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
 
-Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.1) for the import ZIP, Gallery bundle, artwork source, and checksums.
+Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.4.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
 
 ## Commands
 
 | Command | Input | Result |
 | --- | --- | --- |
-| `runnerkit check SOURCE [--preview FILE]` | Runner directory or ZIP | Reports the runner name, frame count, dimensions, and rendering type. Add `--preview` to verify matching pixels and a constant frame duration. Invalid input returns exit code 1. |
+| `runnerkit check SOURCE [--preview FILE] [--json]` | Runner directory or ZIP | Reports the runner name, frame count, dimensions, and rendering type. Add `--preview` to verify matching pixels and a constant frame duration. Use --json for a versioned report. Invalid input returns exit code 1. |
 | `runnerkit pack DIRECTORY OUTPUT.zip` | Runner directory | Writes an import ZIP containing metadata and ordered frames. |
 | `runnerkit gallery SOURCE DIRECTORY` | Runner directory or ZIP | Writes a Gallery submission folder with frames, metadata, and APNG. |
 | `runnerkit preview SOURCE OUTPUT.png` | Runner directory or ZIP | Writes a looping APNG. `--duration` accepts 20–1000 ms per frame and defaults to 48 ms. |
+| `runnerkit extract SOURCE.zip DIRECTORY` | Import ZIP | Recreates an editable directory, retaining metadata and frame bytes. |
+| `runnerkit gallery-check DIRECTORY [--manifest FILE] [--json]` | Gallery submission directory | Checks layout, APNG frame order and timing, and optional manifest membership. |
+| `runnerkit verify-release DIRECTORY [--version VERSION] [--commit SHA]` | Complete download folder | Verifies the file inventory, byte counts and SHA-256 digests. |
 
-Output paths must be new files. Preview generation preserves duplicate and fully transparent frames so their playback timing remains intact.
+Output paths must be new files or directories. Preview generation preserves duplicate and fully transparent frames so their playback timing remains intact.
 
 ## Runner format
 
@@ -72,8 +75,8 @@ For a Gallery submission, follow the [Runner Gallery contribution guide](https:/
 
 ## Development and releases
 
-Run `python -m unittest discover -s tests -v` after installing the package. GitHub Actions runs Python 3.10, 3.12, and 3.14, decodes the sample with macOS ImageIO, builds both Python distributions, and exercises the installed wheel. A version tag that matches the package version publishes the tested distributions to GitHub Releases.
+Run `python -m unittest discover -s tests -v` after installing the package. GitHub Actions tests Python 3.10, 3.12 and 3.14 on Ubuntu and Python 3.12 on Windows. It decodes the sample with macOS ImageIO and exercises the installed wheel. A version tag publishes the verified artifacts from successful main-branch CI for the tagged commit.
 
-See the [20-iteration record](docs/iterations-v0.3.md) and [runner quality checks](docs/runner-quality.md).
+See the [0.4 iteration record](docs/iterations-v0.4.md), [runner quality checks](docs/runner-quality.md) and [maintainer guide](docs/maintainer-guide.md).
 
 Bug reports are most useful with the command, Python version, exact error, and a minimal example you can share. The project is available under the [MIT License](LICENSE).
