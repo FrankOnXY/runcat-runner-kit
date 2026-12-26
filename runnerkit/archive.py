@@ -59,14 +59,15 @@ def from_zip(path: Path) -> Runner:
     try:
         with ZipFile(path) as archive:
             entries = archive.infolist()
-            if not 3 <= len(entries) <= 31:
-                raise RunnerError("ZIP must contain metadata.json and 2–30 frames.")
             names = [entry.filename for entry in entries]
             if len(set(names)) != len(names) or "metadata.json" not in names:
                 raise RunnerError("ZIP entries must be unique and include metadata.json.")
+            members = [entry for entry in entries if not (entry.filename == "frames/" and entry.file_size == 0)]
+            if not 3 <= len(members) <= 31:
+                raise RunnerError("ZIP must contain metadata.json and 2–30 frames.")
             frames = {}
             slugs = set()
-            for item in entries:
+            for item in members:
                 name = item.filename
                 if item.file_size > ENTRY_LIMIT or item.compress_type not in (ZIP_STORED, ZIP_DEFLATED) or item.flag_bits & 1:
                     raise RunnerError(f"Unsupported or oversized ZIP entry: {name}")
