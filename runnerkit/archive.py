@@ -1,6 +1,7 @@
 """Create and inspect the ZIP format consumed by RunCat Neo."""
 
 from dataclasses import dataclass
+from itertools import islice
 from pathlib import Path
 from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
@@ -42,15 +43,21 @@ def _bounded_read(path: Path) -> bytes:
 
 def from_directory(path: Path) -> Runner:
     slug = check_slug(path.name)
-    paths = list((path / "frames").iterdir())
-    for frame in paths:
-        frame_key(frame.name)
-        if not frame.is_file() or frame.is_symlink():
-            raise RunnerError(f"Expected a regular PNG: {frame.name}")
+    frames_dir = path / "frames"
+    metadata = path / "metadata.json"
+    if frames_dir.is_symlink() or not frames_dir.is_dir():
+        raise RunnerError("Expected a regular frames/ directory.")
+    if metadata.is_symlink() or not metadata.is_file():
+        raise RunnerError("Expected a regular metadata.json file.")
+    paths = list(islice(frames_dir.iterdir(), 31))
     if len(paths) > 30:
         raise RunnerError("A runner accepts at most 30 PNG frames.")
+    for frame in paths:
+        frame_key(frame.name)
+        if frame.is_symlink() or not frame.is_file():
+            raise RunnerError(f"Expected a regular PNG: {frame.name}")
     frames = {frame.name: _bounded_read(frame) for frame in paths}
-    return _runner(slug, _bounded_read(path / "metadata.json"), frames)
+    return _runner(slug, _bounded_read(metadata), frames)
 
 
 def from_zip(path: Path) -> Runner:
