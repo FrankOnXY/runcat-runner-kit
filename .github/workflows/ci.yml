@@ -72,12 +72,13 @@ jobs:
           sample="$GITHUB_WORKSPACE/examples/lens-monk-run.zip"
           cd "$RUNNER_TEMP"
           "$cli" check "$sample" --preview "$GITHUB_WORKSPACE/docs/media/lens-monk-preview.png"
-          unzip -q "$sample" -d lens-monk-run
+          "$cli" extract "$sample" lens-monk-run
           "$cli" pack lens-monk-run rebuilt.zip
-          "$cli" check rebuilt.zip
+          "$cli" check rebuilt.zip --json > runner-report.json
           "$cli" preview rebuilt.zip preview.png --duration 32
           mkdir gallery
           "$cli" gallery rebuilt.zip gallery/lens-monk-run --duration 32
+          "$cli" gallery-check gallery/lens-monk-run
           "$cli" pack lens-monk-run repeated.zip
           cmp rebuilt.zip repeated.zip
       - name: Build the versioned runner, tutorial, and artifact manifest
@@ -88,9 +89,8 @@ jobs:
           cp site/assets/tutorial.mp4 dist/lens-monk-tutorial.mp4
           cp site/assets/tutorial.zh.vtt dist/lens-monk-tutorial.zh.vtt
           cp site/assets/tutorial.en.vtt dist/lens-monk-tutorial.en.vtt
-          cd dist
-          LC_ALL=C sha256sum runcat_* lens-monk-* > SHA256SUMS
-          sha256sum --check SHA256SUMS
+          python tools/build_release_manifest.py dist "$GITHUB_SHA"
+          (cd dist && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: release-library
