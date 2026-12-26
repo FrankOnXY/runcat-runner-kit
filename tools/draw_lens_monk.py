@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 SCALE = 7
 WIDTH, HEIGHT = 52, 36
+TRANSPARENT_EDGE = 2
 COUNT = 24
 FRAME_MS = 32
 SLUG = 'lens-monk-run'
@@ -235,7 +236,10 @@ def render(index):
     canvas.stroke(head([(37.30, 8.75), (38.25, 7.94), (39.12 + glint, 7.94)]),
                   0.77, GLASS_LIGHT)
     canvas.stroke(head([(36.1, 13.15), (37.23, 13.5), (38.27, 13.04)]), 0.72, INK)
-    return canvas.image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+    frame = canvas.image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+    # Remove near-transparent resampling halos while keeping anti-aliased edges.
+    frame.putalpha(frame.getchannel("A").point(lambda value: value if value >= 12 else 0))
+    return frame
 
 
 def main(output):
@@ -246,8 +250,8 @@ def main(output):
     frames_dir.mkdir(parents=True)
     frames = [render(index) for index in range(COUNT)]
     bounds = [frame.getchannel("A").getbbox() for frame in frames]
-    left = max(0, min(bound[0] for bound in bounds) - 1)
-    right = min(WIDTH, max(bound[2] for bound in bounds) + 1)
+    left = max(0, min(bound[0] for bound in bounds) - TRANSPARENT_EDGE)
+    right = min(WIDTH, max(bound[2] for bound in bounds) + TRANSPARENT_EDGE)
 
     for index, frame in enumerate(frames):
         frame.crop((left, 0, right, HEIGHT)).save(
