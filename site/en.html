@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Validate, preview, and package custom runners for RunCat Neo.">
+  <title>RunCat Runner Kit · Custom runner toolkit</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" hreflang="zh-CN" href="./">
+  <link rel="stylesheet" href="style.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="wordmark" href="en.html"><img src="assets/icon.png" width="34" height="34" alt="">RunCat Runner Kit</a>
+    <nav aria-label="Site navigation"><a href="#guide">Guide</a><a href="#tutorial">Video</a><a href="#downloads">Downloads</a><a lang="zh-CN" href="./">简体中文</a></nav>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">Make a runner<br>for your menu bar</h1>
+        <p>Validate your animation frames, inspect the loop, and package it for RunCat Neo.</p>
+        <div class="hero-actions"><a class="button primary" href="#downloads">Download</a><a class="button secondary" href="#tutorial">Watch the tutorial</a></div>
+      </div>
+      <section class="demo" aria-label="Runner demonstration">
+        <div class="demo-title"><h2>Lens Monk Run</h2><p>24 frames · 36 × 36 px</p></div>
+        <div class="stage" data-stage><div class="sprite" data-sprite role="img" aria-label="Lens Monk running in an orange robe and dark glasses"></div></div>
+        <div class="demo-controls">
+          <button type="button" data-play data-pause-label="Pause" data-play-label="Play">Pause</button>
+          <button type="button" data-theme data-dark-label="Dark backdrop" data-light-label="Light backdrop">Dark backdrop</button>
+          <label>Speed <select data-speed><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label>
+        </div>
+      </section>
+    </section>
+    <section class="section" id="guide">
+      <div><h2>From frames to an import ZIP</h2><p>Use <code>check</code> to verify the archive, <code>gallery</code> to generate a submission folder and its preview, and <code>pack</code> to write the import ZIP.</p><p>In RunCat Neo, open <strong>Settings → Runner → Add Custom Runner → Import from ZIP</strong>.</p></div>
+      <pre><code>mkdir work
+runnerkit check lens-monk-run.zip
+runnerkit gallery lens-monk-run.zip work/lens-monk-run --duration 32
+runnerkit pack work/lens-monk-run import.zip</code></pre>
+    </section>
+    <section class="section" id="tutorial">
+      <div><h2>Video walkthrough</h2><p>Follow a real CLI run, from checking the sample to packaging and importing the runner. English and Simplified Chinese subtitles are available.</p><a href="tutorial-transcript.html#english">Read the transcript</a></div>
+      <video controls playsinline preload="metadata" poster="assets/tutorial-poster.jpg" aria-label="RunCat Runner Kit video walkthrough">
+        <source src="assets/tutorial.mp4" type="video/mp4">
+        <track kind="subtitles" src="assets/tutorial.en.vtt" srclang="en" label="English" default>
+        <track kind="subtitles" src="assets/tutorial.zh.vtt" srclang="zh-CN" label="简体中文">
+      </video>
+    </section>
+    <section class="downloads" id="downloads">
+      <h2>Release artifacts</h2><p>Download the tested v0.3.0 files. The CLI requires Python 3.10 or later.</p>
+      <ul class="artifact-list">
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/lens-monk-run.zip">Lens Monk Run import ZIP</a><span>Open it in RunCat Neo</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/runcat_runner_kit-0.3.0-py3-none-any.whl">Runner Kit Python wheel</a><span>Install the CLI</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/lens-monk-gallery.zip">Gallery submission bundle</a><span>Frames, metadata, and APNG</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/lens-monk-artwork-source.zip">Artwork source</a><span>Regenerate the 24-frame loop</span></li>
+        <li><a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/download/v0.3.0/SHA256SUMS">SHA-256 checksums</a><span>Verify the downloaded files</span></li>
+      </ul>
+      <a href="https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.0">Complete release</a>
+    </section>
+  </main>
+  <footer class="site-footer shell"><span>Independent open-source tooling for RunCat Neo · MIT</span><a href="https://github.com/FrankOnXY/runcat-runner-kit">GitHub</a><a href="https://github.com/runcat-dev/RunnerGallery/pull/148">Gallery submission</a></footer>
+</body>
+</html>
