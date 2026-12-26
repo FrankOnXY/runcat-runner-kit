@@ -171,6 +171,11 @@ def render(index):
 
     # The loose robe hem trails the stride. Its back edge moves independently
     # of the torso so the orange silhouette reads while the legs cross.
+    ribbon = math.sin(angle - 0.95)
+    canvas.shape(body([
+        (25.0, 20.5), (21.5, 18.9, 18.4, 19.3 + ribbon, 14.5, 17.7 + 1.2 * ribbon),
+        (15.6, 20.2 + ribbon), (18.5, 22.1 + ribbon, 22.0, 22.0, 25.0, 22.0),
+    ]), SASH, INK, 0.56)
     canvas.shape(body([
         (27.4, 16.2), (25.2, 17.4, 22.9, 20.2, 21.6, 22.3),
         (19.6, 23.4, 17.2 + sway, 24.0 + 0.7 * sway, 15.3 + sway, 23.8 - sway),
@@ -226,7 +231,9 @@ def render(index):
     canvas.glass(29.8 + hx, 7.32 + hy, 5.65, 4.9)
     canvas.glass(36.35 + hx, 7.0 + hy, 5.0, 4.4)
     canvas.stroke(head([(30.85, 9.43), (32.0, 8.41), (33.3, 8.41)]), 0.86, LENS_GLINT)
-    canvas.stroke(head([(37.30, 8.75), (38.25, 7.94), (39.12, 7.94)]), 0.77, GLASS_LIGHT)
+    glint = 0.65 * max(0.0, math.cos(angle - 1.4)) ** 6
+    canvas.stroke(head([(37.30, 8.75), (38.25, 7.94), (39.12 + glint, 7.94)]),
+                  0.77, GLASS_LIGHT)
     canvas.stroke(head([(36.1, 13.15), (37.23, 13.5), (38.27, 13.04)]), 0.72, INK)
     return canvas.image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
 
