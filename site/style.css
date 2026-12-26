@@ -37,6 +37,7 @@ h1 { font-size: clamp(3.2rem, 7vw, 5.7rem); line-height: 1.02; font-weight: 775;
 .stage { min-height: 247px; display: grid; place-items: center; background: #f5ecdb; }
 .stage[data-dark] { background: #211c1a; }
 .sprite { width: 180px; aspect-ratio: 1; background: url("assets/first.png") center / contain no-repeat; image-rendering: pixelated; }
+.stage[data-native] .sprite { width: 36px; }
 .sprite[data-ready] { background-image: url("assets/atlas.png"); background-size: 2400% 100%; }
 .demo-controls { align-items: center; padding: 14px 20px; }
 .demo-controls button, .demo-controls select { padding: 6px 9px; border: 1px solid var(--edge); background: var(--tile); border-radius: 6px; color: var(--ink); }
