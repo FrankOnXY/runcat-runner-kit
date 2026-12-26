@@ -8,6 +8,7 @@ import sys
 from .archive import Runner, from_directory, from_zip, pack, preview, write_directory
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError
+from .release import verify_release
 
 
 
@@ -68,9 +69,18 @@ def main(argv: list[str] | None = None) -> int:
     submission.add_argument("--manifest", type=Path, help="Verify membership in the source Gallery manifest.")
     submission.add_argument("--json", action="store_true", help="Write a versioned JSON report.")
 
+    release = commands.add_parser("verify-release", help="Verify a complete downloaded release library.")
+    release.add_argument("directory", type=Path)
+    release.add_argument("--version", help="Require this package version.")
+    release.add_argument("--commit", help="Require this full Git commit SHA.")
+
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "verify-release":
+            inventory = verify_release(args.directory, version=args.version, commit=args.commit)
+            print(f"Verified {len(inventory['assets'])} assets for v{inventory['version']} ({inventory['commit']}).")
+            return 0
         if args.command == "gallery-check":
             runner, duration = check_submission(args.source, args.manifest)
             _print_report(runner, duration, args.json)
