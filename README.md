@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)](https://www.python.org/)
 [![MIT license](https://img.shields.io/github/license/FrankOnXY/runcat-runner-kit)](LICENSE)
 
-[简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases) · [Issue tracker](https://github.com/FrankOnXY/runcat-runner-kit/issues)
+[Project site](https://frankonxy.github.io/runcat-runner-kit/en.html) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases) · [Issue tracker](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
 RunCat Runner Kit is an independent command-line utility for preparing custom runners for RunCat Neo. It validates runner metadata and animation frames, creates an importable ZIP, and renders a looping APNG preview. All commands process files locally.
 
@@ -18,7 +18,7 @@ Python 3.10 or later is required. Download the wheel from the [latest GitHub rel
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.2.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.3.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -30,21 +30,24 @@ The commands below use the included [Lens Monk Run example](examples/lens-monk-r
 
 ```sh
 runnerkit check examples/lens-monk-run.zip
-runnerkit preview examples/lens-monk-run.zip preview.png --duration 48
+runnerkit preview examples/lens-monk-run.zip preview.png --duration 32
 unzip examples/lens-monk-run.zip -d lens-monk-run
 runnerkit pack lens-monk-run lens-monk-run.zip
 ```
 
-<img src="docs/media/lens-monk-preview.png" width="152" height="144" alt="Animated Lens Monk Run preview with 16 frames">
+<img src="docs/media/lens-monk-preview.png" width="152" height="144" alt="Animated Lens Monk Run preview with 24 frames">
 
-The example ZIP has been imported using the native RunCat Neo 1.2.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
+The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
+
+Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
 
 ## Commands
 
 | Command | Input | Result |
 | --- | --- | --- |
-| `runnerkit check SOURCE` | Runner directory or ZIP | Reports the runner name, frame count, dimensions, and rendering type. Invalid input returns exit code 1. |
+| `runnerkit check SOURCE [--preview FILE]` | Runner directory or ZIP | Reports the runner name, frame count, dimensions, and rendering type. Add `--preview` to verify matching pixels and a constant frame duration. Invalid input returns exit code 1. |
 | `runnerkit pack DIRECTORY OUTPUT.zip` | Runner directory | Writes an import ZIP containing metadata and ordered frames. |
+| `runnerkit gallery SOURCE DIRECTORY` | Runner directory or ZIP | Writes a Gallery submission folder with frames, metadata, and APNG. |
 | `runnerkit preview SOURCE OUTPUT.png` | Runner directory or ZIP | Writes a looping APNG. `--duration` accepts 20–1000 ms per frame and defaults to 48 ms. |
 
 Output paths must be new files. Preview generation preserves duplicate and fully transparent frames so their playback timing remains intact.
@@ -69,6 +72,8 @@ For a Gallery submission, follow the [Runner Gallery contribution guide](https:/
 
 ## Development and releases
 
-Run `python -m unittest discover -s tests -v` after installing the package. GitHub Actions runs the test suite on Python 3.10, 3.12, and 3.14, builds both Python distributions, and exercises the installed wheel against the example runner. A version tag that matches the package version publishes the tested distributions to GitHub Releases.
+Run `python -m unittest discover -s tests -v` after installing the package. GitHub Actions runs Python 3.10, 3.12, and 3.14, decodes the sample with macOS ImageIO, builds both Python distributions, and exercises the installed wheel. A version tag that matches the package version publishes the tested distributions to GitHub Releases.
+
+See the [20-iteration record](docs/iterations-v0.3.md) and [runner quality checks](docs/runner-quality.md).
 
 Bug reports are most useful with the command, Python version, exact error, and a minimal example you can share. The project is available under the [MIT License](LICENSE).

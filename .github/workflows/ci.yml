@@ -27,10 +27,21 @@ jobs:
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
 
+  macos-frames:
+    name: Verify PNG and APNG in macOS ImageIO
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: unzip -q examples/lens-monk-run.zip -d "$RUNNER_TEMP/runner"
+      - run: swift tools/check_native_frames.swift "$RUNNER_TEMP/runner/frames" docs/media/lens-monk-preview.png
+
   build:
     name: Build and smoke-test the wheel
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, macos-frames]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -60,16 +71,29 @@ jobs:
           cli="$RUNNER_TEMP/wheel-test/bin/runnerkit"
           sample="$GITHUB_WORKSPACE/examples/lens-monk-run.zip"
           cd "$RUNNER_TEMP"
-          "$cli" check "$sample"
+          "$cli" check "$sample" --preview "$GITHUB_WORKSPACE/docs/media/lens-monk-preview.png"
           unzip -q "$sample" -d lens-monk-run
           "$cli" pack lens-monk-run rebuilt.zip
           "$cli" check rebuilt.zip
-          "$cli" preview rebuilt.zip preview.png
+          "$cli" preview rebuilt.zip preview.png --duration 32
+          mkdir gallery
+          "$cli" gallery rebuilt.zip gallery/lens-monk-run --duration 32
           "$cli" pack lens-monk-run repeated.zip
           cmp rebuilt.zip repeated.zip
+      - name: Build the versioned runner, tutorial, and artifact manifest
+        run: |
+          python -m pip install .
+          python tools/build_runner.py "$RUNNER_TEMP/runner-artifacts"
+          cp "$RUNNER_TEMP/runner-artifacts"/lens-monk-* dist/
+          cp site/assets/tutorial.mp4 dist/lens-monk-tutorial.mp4
+          cp site/assets/tutorial.zh.vtt dist/lens-monk-tutorial.zh.vtt
+          cp site/assets/tutorial.en.vtt dist/lens-monk-tutorial.en.vtt
+          cd dist
+          LC_ALL=C sha256sum runcat_* lens-monk-* > SHA256SUMS
+          sha256sum --check SHA256SUMS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: python-distributions
+          name: release-library
           path: dist/*
           if-no-files-found: error
 
@@ -84,7 +108,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: python-distributions
+          name: release-library
           path: dist
       - name: Publish verified archives
         env:

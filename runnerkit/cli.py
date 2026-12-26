@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from .archive import from_directory, from_zip, pack, preview
+from .gallery import export_gallery, verify_preview
 from .metadata import RunnerError
 
 
@@ -14,6 +15,7 @@ def main(argv: list[str] | None = None) -> int:
 
     check = commands.add_parser("check", help="Check a Gallery runner directory or import ZIP.")
     check.add_argument("source", type=Path)
+    check.add_argument("--preview", type=Path, help="Verify APNG timing and pixels against the runner.")
 
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
     build.add_argument("source", type=Path)
@@ -24,6 +26,11 @@ def main(argv: list[str] | None = None) -> int:
     animate.add_argument("output", type=Path)
     animate.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
 
+    gallery = commands.add_parser("gallery", help="Prepare a Runner Gallery submission directory.")
+    gallery.add_argument("source", type=Path)
+    gallery.add_argument("output", type=Path)
+    gallery.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "pack" and not args.source.is_dir():
@@ -33,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
             pack(runner, args.output)
         elif args.command == "preview":
             preview(runner, args.output, args.duration)
+        elif args.command == "gallery":
+            export_gallery(runner, args.output, args.duration)
+        elif args.command == "check" and args.preview:
+            duration = verify_preview(runner, args.preview)
+            print(f"Preview matches all frames at {duration} ms per frame.")
     except (RunnerError, OSError) as error:
         print(f"runnerkit: {error}", file=sys.stderr)
         return 1

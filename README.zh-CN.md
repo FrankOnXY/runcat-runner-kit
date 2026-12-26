@@ -2,7 +2,7 @@
 
 # RunCat Runner Kit
 
-[English](README.md) · [版本下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) · [问题反馈](https://github.com/FrankOnXY/runcat-runner-kit/issues)
+[项目官网](https://frankonxy.github.io/runcat-runner-kit/) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) · [问题反馈](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
 RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行工具。它校验跑者元数据和动画帧，生成可导入的 ZIP，并输出循环播放的 APNG 预览。文件处理在本地完成。
 
@@ -13,7 +13,7 @@ RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行�
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.2.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.3.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -25,21 +25,24 @@ runnerkit --help
 
 ```sh
 runnerkit check examples/lens-monk-run.zip
-runnerkit preview examples/lens-monk-run.zip preview.png --duration 48
+runnerkit preview examples/lens-monk-run.zip preview.png --duration 32
 unzip examples/lens-monk-run.zip -d lens-monk-run
 runnerkit pack lens-monk-run lens-monk-run.zip
 ```
 
-<img src="docs/media/lens-monk-preview.png" width="152" height="144" alt="镜僧跑步的 16 帧动画预览">
+<img src="docs/media/lens-monk-preview.png" width="152" height="144" alt="镜僧跑步的 24 帧动画预览">
 
-样例已用 RunCat Neo 1.2.0 的原生导入代码验证。在应用中选择 **设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入**，打开生成的文件。
+样例已用 RunCat Neo 1.3.0 的原生导入代码验证。在应用中选择 **设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入**，打开生成的文件。
+
+[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.3.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
 
 ## 命令和格式
 
 | 命令 | 输入 | 输出 |
 | --- | --- | --- |
-| `check SOURCE` | 跑者目录或 ZIP | 跑者名称、帧数、尺寸和渲染类型。校验失败时退出码为 1。 |
+| `check SOURCE [--preview FILE]` | 跑者目录或 ZIP | 跑者名称、帧数、尺寸和渲染类型。可附带校验 APNG 像素和时长。失败时退出码为 1。 |
 | `pack DIRECTORY OUTPUT.zip` | 跑者目录 | 包含元数据和有序帧的导入 ZIP。 |
+| `gallery SOURCE DIRECTORY` | 跑者目录或 ZIP | Gallery 投稿目录，含帧、元数据和 APNG。 |
 | `preview SOURCE OUTPUT.png` | 跑者目录或 ZIP | 循环 APNG。每帧时长默认 48 毫秒，可在 20–1000 毫秒内设置。 |
 
 自制跑者的目录名使用小写字母、数字和连字符。把元数据保存为 `metadata.json`，把帧放在 `frames/`，从 `<目录名>-frame-0.png` 开始连续编号。每个跑者需要 2–30 帧，所有帧尺寸一致，高 36 像素，宽 10–100 像素，并采用非隔行 PNG。元数据包含作者、十种语言的名称、渲染类型和 Gallery 支持的标签。
@@ -48,6 +51,8 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 ## 开发与发布
 
-安装包后运行 `python -m unittest discover -s tests -v`。GitHub Actions 会用 Python 3.10、3.12 和 3.14 运行测试，并安装构建后的 wheel，用样例验证命令行入口。与包版本一致的 Git 标签会把通过测试的安装包发布到 GitHub Releases。
+安装包后运行 `python -m unittest discover -s tests -v`。GitHub Actions 会用 Python 3.10、3.12、3.14 运行测试，并用 macOS ImageIO 解码样例，并安装构建后的 wheel，用样例验证命令行入口。与包版本一致的 Git 标签会把通过测试的安装包发布到 GitHub Releases。
+
+参见[20 轮迭代记录](docs/iterations-v0.3.md)和[跑者验收标准](docs/runner-quality.md)。
 
 反馈时请提供命令、Python 版本、完整报错和可分享的最小样例。项目使用 [MIT 许可证](LICENSE)。
