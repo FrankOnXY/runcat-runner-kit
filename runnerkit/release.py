@@ -123,7 +123,10 @@ def _load_manifest(raw: bytes) -> dict:
     return manifest
 
 
-def verify_release(directory: Path, *, version: str | None = None, commit: str | None = None) -> dict:
+def verify_release(
+    directory: Path, *, version: str | None = None, commit: str | None = None,
+    names: set[str] | None = None,
+) -> dict:
     """Verify a complete artifact library against its supplied manifest."""
     raw = _read_sidecar(directory / MANIFEST)
     manifest = _load_manifest(raw)
@@ -132,14 +135,18 @@ def verify_release(directory: Path, *, version: str | None = None, commit: str |
     if commit is not None and manifest["commit"] != commit:
         raise RunnerError(f"Expected commit {commit}, found {manifest['commit']}.")
     assets = manifest["assets"]
-    expected_names = {asset["name"] for asset in assets} | SIDECARS
+    manifest_names = {asset["name"] for asset in assets}
+    if names and (unknown := names - manifest_names):
+        raise RunnerError("Unknown release assets: " + ", ".join(sorted(unknown)))
+    checked_names = names or manifest_names
+    expected_names = checked_names | SIDECARS
     actual_names = {path.name for path in directory.iterdir()}
     if missing := expected_names - actual_names:
         raise RunnerError("Missing release files: " + ", ".join(sorted(missing)))
-    if unexpected := actual_names - expected_names:
+    if (unexpected := actual_names - expected_names) and names is None:
         raise RunnerError("Unexpected release files: " + ", ".join(sorted(unexpected)))
     for asset in assets:
-        if _asset(directory / asset["name"]) != asset:
+        if asset["name"] in checked_names and _asset(directory / asset["name"]) != asset:
             raise RunnerError(f"Size or SHA-256 mismatch: {asset['name']}")
     if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
         raise RunnerError("SHA256SUMS does not match the release manifest.")
