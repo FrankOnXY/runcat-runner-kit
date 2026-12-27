@@ -1,7 +1,7 @@
 """Create and inspect the ZIP format consumed by RunCat Neo."""
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import islice
 from pathlib import Path
 from shutil import rmtree
@@ -115,6 +115,13 @@ def from_zip(path: Path) -> Runner:
             return _runner(slugs.pop(), archive.read("metadata.json"), frames)
     except (BadZipFile, RuntimeError, NotImplementedError, ZlibError) as error:
         raise RunnerError("The file is not a valid runner ZIP.") from error
+
+
+def rename_runner(runner: Runner, slug: str) -> Runner:
+    check_slug(slug)
+    names = [f"{slug}-frame-{index}.png" for index in range(len(runner.names))]
+    frames = {new: runner.frames[old] for new, old in zip(names, runner.names)}
+    return replace(runner, slug=slug, names=names, frames=frames)
 
 
 @contextmanager
