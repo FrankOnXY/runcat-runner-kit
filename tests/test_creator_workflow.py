@@ -114,3 +114,27 @@ class CreatorWorkflow(unittest.TestCase):
         _, diagnostic = self.invoke("assemble", output, "--metadata", meta, "--frames", frame, frame, code=1)
         self.assertIn("exactly 36 px tall", diagnostic)
         self.assertFalse(output.exists())
+
+    def test_delivery_report_and_files_match_after_transfer(self):
+        from shutil import copytree
+
+        delivery = self.folder / "delivery"
+        text = self.invoke("deliver", SAMPLE, delivery, "--duration", 32)[0]
+        self.assertEqual(json.loads(text)["cycle_ms"], 768)
+        moved = self.folder / "handoff copy"
+        copytree(delivery, moved)
+        self.assertEqual(self.invoke("check-delivery", moved)[0], text)
+        report = moved / "report.json"
+        report.write_bytes(report.read_bytes().replace(b"768", b"769", 1))
+        _, error = self.invoke("check-delivery", moved, code=1)
+        self.assertIn("report does not match", error)
+
+    def test_delivery_error_does_not_leave_partial_output(self):
+        delivery = self.folder / "delivery"
+        self.invoke("deliver", SAMPLE, delivery, "--duration", 19, code=1)
+        self.assertFalse(delivery.exists())
+        self.invoke("deliver", SAMPLE, delivery)
+        archive = delivery / "lens-monk-run.zip"
+        original = archive.read_bytes()
+        self.invoke("deliver", SAMPLE, delivery, code=1)
+        self.assertEqual(archive.read_bytes(), original)
