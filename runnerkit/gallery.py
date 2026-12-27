@@ -3,6 +3,7 @@
 from io import BytesIO
 import json
 from pathlib import Path
+from itertools import islice
 
 from PIL import Image, UnidentifiedImageError
 
@@ -56,7 +57,7 @@ def check_submission(path: Path, manifest: Path | None = None) -> tuple[Runner, 
     """Check one prepared Gallery directory and optional manifest membership."""
     if not path.is_dir() or path.is_symlink():
         raise RunnerError("Expected a Gallery submission directory.")
-    if {item.name for item in path.iterdir()} != {"metadata.json", "frames", "preview.png"}:
+    if {item.name for item in islice(path.iterdir(), 4)} != {"metadata.json", "frames", "preview.png"}:
         raise RunnerError("Gallery directory must contain only metadata.json, frames/, and preview.png.")
     runner = from_directory(path)
     duration = verify_preview(runner, path / "preview.png")
@@ -66,6 +67,8 @@ def check_submission(path: Path, manifest: Path | None = None) -> tuple[Runner, 
 
 
 def _check_manifest(path: Path, slug: str) -> None:
+    if not path.is_file():
+        raise RunnerError("Expected a regular Gallery manifest file.")
     with path.open("rb") as stream:
         data = stream.read(MANIFEST_LIMIT + 1)
     if len(data) > MANIFEST_LIMIT:
