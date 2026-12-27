@@ -63,6 +63,21 @@ def from_directory(path: Path) -> Runner:
     return _runner(slug, _bounded_read(metadata), frames)
 
 
+def from_frames(slug: str, metadata: Path, frames: list[Path]) -> Runner:
+    """Create a runner from ordered PNG inputs and existing Gallery metadata."""
+    check_slug(slug)
+    if not 2 <= len(frames) <= 30:
+        raise RunnerError("Pass between 2 and 30 ordered PNG files.")
+    if not metadata.is_file():
+        raise RunnerError("Expected a regular metadata JSON file.")
+    result = {}
+    for index, frame in enumerate(frames):
+        if not frame.is_file():
+            raise RunnerError(f"Expected a regular PNG file: {frame}")
+        result[f"{slug}-frame-{index}.png"] = _bounded_read(frame)
+    return _runner(slug, _bounded_read(metadata), result)
+
+
 def from_zip(path: Path) -> Runner:
     if not path.is_file():
         raise RunnerError("Expected a regular runner ZIP file.")
