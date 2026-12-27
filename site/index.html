@@ -65,6 +65,12 @@ runnerkit gallery lens-monk-run.zip work/lens-monk-run --duration 32
 runnerkit pack work/lens-monk-run import.zip</code></pre>
     </section>
 
+    <section class="section" id="creator">
+      <div><h2>创建并复查跑者</h2><p>先初始化元数据，再按播放顺序组装 PNG。用分析命令检查透明帧、画布占用范围和循环衔接。</p><a href="assets/frame-analysis.json">查看样例帧分析（JSON）</a></div>
+      <pre><code>runnerkit init-metadata metadata.json --title Scout --author Creator
+runnerkit assemble scout --metadata metadata.json --frames pose-a.png pose-b.png
+runnerkit analyze scout</code></pre>
+    </section>
     <section class="section" id="tutorial">
       <div>
         <h2>使用视频</h2>
