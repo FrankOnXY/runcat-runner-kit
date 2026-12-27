@@ -99,3 +99,18 @@ class CreatorWorkflow(unittest.TestCase):
         self.assertEqual(len(report["adjacent_alpha_change_percent"]), 23)
         self.assertEqual(report["visible_bounds"]["bottom"], 36)
         self.assertEqual(report["timing"], {"frame_ms": 32, "cycle_ms": 768})
+
+    def test_invalid_frame_dims_fail_before_creating_the_output_folder(self):
+        import struct
+
+        meta = self.folder / "meta.json"
+        self.invoke("init-metadata", meta, "--title", "Runner", "--author", "Creator")
+        source = from_zip(SAMPLE)
+        frame = self.folder / "bad.png"
+        contents = bytearray(source.frames[source.names[0]])
+        contents[16:20] = struct.pack(">I", 10000)
+        frame.write_bytes(contents)
+        output = self.folder / "new-runner"
+        _, diagnostic = self.invoke("assemble", output, "--metadata", meta, "--frames", frame, frame, code=1)
+        self.assertIn("exactly 36 px tall", diagnostic)
+        self.assertFalse(output.exists())
