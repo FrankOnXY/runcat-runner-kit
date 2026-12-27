@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
 
     analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
     analyze.add_argument("source", type=Path)
+    analyze.add_argument("--preview", type=Path, help="Add verified preview frame and loop durations.")
 
     batch = commands.add_parser("batch-check", help="Validate every runner in a list of paths.")
     batch.add_argument("sources", nargs="+", type=Path)
@@ -153,7 +154,11 @@ def main(argv: list[str] | None = None) -> int:
             raise RunnerError("For extract, pass an import ZIP.")
         runner = load_runner(args.source)
         if args.command == "analyze":
-            print(json.dumps(measure(runner), indent=2))
+            report = measure(runner)
+            if args.preview:
+                duration = verify_preview(runner, args.preview)
+                report["timing"] = {"frame_ms": duration, "cycle_ms": duration * len(runner.names)}
+            print(json.dumps(report, indent=2))
             return 0
         if args.command == "pack":
             pack(runner, args.output)
