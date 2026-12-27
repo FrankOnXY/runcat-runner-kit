@@ -59,3 +59,16 @@ def read_metadata(data: bytes) -> dict:
         if specific in tag_set and base not in tag_set:
             raise RunnerError(f"The {specific} tag also requires {base}.")
     return metadata
+
+
+def metadata_template(title: str, author: str, kind: str, tags: list[str]) -> bytes:
+    """Return editable Gallery metadata with a shared starting title."""
+    fields = {
+        "author": author,
+        "displayName": dict.fromkeys(sorted(LANGUAGES), title),
+        "type": kind,
+        "tags": tags,
+    }
+    payload = (json.dumps(fields, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    read_metadata(payload)
+    return payload
