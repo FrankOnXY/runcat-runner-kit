@@ -55,6 +55,8 @@ def write_manifest(directory: Path, version: str, commit: str) -> dict:
     """Record the files ready to publish in a fresh output directory."""
     _validate_header(version, commit)
     paths = sorted(directory.iterdir(), key=lambda path: path.name)
+    if len(paths) > 250:
+        raise RunnerError("A release library supports up to 250 assets.")
     if not paths:
         raise RunnerError("Release directory is empty.")
     for path in paths:
@@ -135,8 +137,6 @@ def verify_release(
     if commit is not None and manifest["commit"] != commit:
         raise RunnerError(f"Expected commit {commit}, found {manifest['commit']}.")
     assets = manifest["assets"]
-    if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
-        raise RunnerError("SHA256SUMS does not match the release manifest.")
     manifest_names = {asset["name"] for asset in assets}
     if names and (unknown := names - manifest_names):
         raise RunnerError("Unknown release assets: " + ", ".join(sorted(unknown)))
@@ -147,6 +147,8 @@ def verify_release(
         raise RunnerError("Missing release files: " + ", ".join(sorted(missing)))
     if (unexpected := actual_names - expected_names) and names is None:
         raise RunnerError("Unexpected release files: " + ", ".join(sorted(unexpected)))
+    if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
+        raise RunnerError("SHA256SUMS does not match the release manifest.")
     for asset in assets:
         if asset["name"] in checked_names and _asset(directory / asset["name"]) != asset:
             raise RunnerError(f"Size or SHA-256 mismatch: {asset['name']}")
