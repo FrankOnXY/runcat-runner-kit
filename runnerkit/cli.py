@@ -8,7 +8,7 @@ import sys
 
 from .analysis import measure
 from .archive import Runner, from_frames, new_output, pack, preview, rename_runner, write_directory
-from .batch import load_runner
+from .batch import batch_report, load_runner
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
@@ -57,6 +57,9 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
     analyze.add_argument("source", type=Path)
 
+    batch = commands.add_parser("batch-check", help="Validate every runner in a list of paths.")
+    batch.add_argument("sources", nargs="+", type=Path)
+
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
     build.add_argument("source", type=Path)
     build.add_argument("output", type=Path)
@@ -104,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "batch-check":
+            rows = batch_report(args.sources)
+            print(json.dumps({"schema_version": 1, "runners": rows}, indent=2))
+            return int(any(not row["ok"] for row in rows))
         if args.command == "init-metadata":
             contents = metadata_template(args.title, args.author, args.type, args.tag)
             with new_output(args.output) as output:
