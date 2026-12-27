@@ -150,6 +150,11 @@ def verify_release(
     if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
         raise RunnerError("SHA256SUMS does not match the release manifest.")
     for asset in assets:
-        if asset["name"] in checked_names and _asset(directory / asset["name"]) != asset:
-            raise RunnerError(f"Size or SHA-256 mismatch: {asset['name']}")
+        if asset["name"] not in checked_names:
+            continue
+        path = directory / asset["name"]
+        if path.is_symlink() or not path.is_file():
+            raise RunnerError(f"Expected a regular release asset: {path.name}")
+        if path.stat().st_size != asset["size"] or _asset(path) != asset:
+            raise RunnerError(f"Size or SHA-256 mismatch: {path.name}")
     return manifest
