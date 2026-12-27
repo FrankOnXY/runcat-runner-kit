@@ -6,7 +6,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
-from .archive import Runner, from_directory, from_frames, from_zip, new_output, pack, preview, write_directory
+from .archive import Runner, from_directory, from_frames, from_zip, new_output, pack, preview, rename_runner, write_directory
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
@@ -65,6 +65,10 @@ def main(argv: list[str] | None = None) -> int:
     assemble.add_argument("--metadata", type=Path, required=True)
     assemble.add_argument("--frames", type=Path, nargs="+", required=True, help="Frame paths in playback order.")
 
+    rename = commands.add_parser("rename", help="Write an editable copy using a new runner slug.")
+    rename.add_argument("source", type=Path)
+    rename.add_argument("output", type=Path, help="New directory named after the new slug.")
+
     animate = commands.add_parser("preview", help="Build a looping APNG from a runner.")
     animate.add_argument("source", type=Path)
     animate.add_argument("output", type=Path)
@@ -121,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:
         runner = from_directory(args.source) if args.source.is_dir() else from_zip(args.source)
         if args.command == "pack":
             pack(runner, args.output)
+        elif args.command == "rename":
+            runner = rename_runner(runner, args.output.name)
+            write_directory(runner, args.output)
         elif args.command == "extract":
             write_directory(runner, args.output)
         elif args.command == "preview":
