@@ -18,7 +18,7 @@ Python 3.10 or later is required. Download the wheel from the [latest GitHub rel
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.4.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.5.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -39,7 +39,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
 
-Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.4.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
+Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.5.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
 
 ## Commands
 
@@ -54,6 +54,21 @@ Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/e
 | `runnerkit verify-release DIRECTORY [--version VERSION] [--commit SHA]` | Complete download folder | Verifies the file inventory, byte counts and SHA-256 digests. |
 
 Output paths must be new files or directories. Preview generation preserves duplicate and fully transparent frames so their playback timing remains intact.
+
+## Creator workflows
+
+Create an editable runner from ordered PNGs using init-metadata and assemble. The template
+uses the supplied title in every locale, so review the localized display names before submission.
+
+    runnerkit init-metadata metadata.json --title Scout --author Creator --tag human
+    runnerkit assemble scout --metadata metadata.json --frames pose-a.png pose-b.png
+    runnerkit analyze scout
+    runnerkit rename scout scout-original
+    runnerkit batch-check scout scout-original --unique-slugs --format table
+
+Analyze can verify an APNG and report its timing. Batch validation can also check Gallery
+folders with --gallery. To verify a single downloaded archive, put it in a folder alongside
+RELEASE-MANIFEST.json and SHA256SUMS and pass --asset with the archive name.
 
 ## Runner format
 
