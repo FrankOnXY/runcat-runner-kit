@@ -44,7 +44,9 @@ runnerkit pack work/lens-monk-run import.zip</code></pre>
       <div><h2>Create and review a runner</h2><p>Initialize a metadata file and assemble the PNGs in playback order. Analyze the result to inspect empty frames, occupied canvas bounds and the loop seam.</p><a href="assets/frame-analysis.json">Open sample analysis (JSON)</a></div>
       <pre><code>runnerkit init-metadata metadata.json --title Scout --author Creator
 runnerkit assemble scout --metadata metadata.json --frames pose-a.png pose-b.png
-runnerkit analyze scout</code></pre>
+runnerkit analyze scout
+runnerkit deliver scout delivery --duration 32
+runnerkit check-delivery delivery</code></pre>
     </section>
     <section class="section" id="tutorial">
       <div><h2>Video walkthrough</h2><p>Follow a real CLI run, from checking the sample to packaging and importing the runner. English and Simplified Chinese subtitles are available.</p><a href="tutorial-transcript.html#english">Read the transcript</a></div>

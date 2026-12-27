@@ -18,7 +18,7 @@ Python 3.10 or later is required. Download the wheel from the [latest GitHub rel
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.5.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.6.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -39,7 +39,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
 
-Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.5.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
+Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
 
 ## Commands
 
@@ -95,3 +95,10 @@ Run `python -m unittest discover -s tests -v` after installing the package. GitH
 See the [0.4 iteration record](docs/iterations-v0.4.md), [runner quality checks](docs/runner-quality.md) and [maintainer guide](docs/maintainer-guide.md).
 
 Bug reports are most useful with the command, Python version, exact error, and a minimal example you can share. The project is available under the [MIT License](LICENSE).
+
+## Deliver a runner
+
+Generate the import ZIP, Gallery submission and verified frame report in one folder. After transferring the folder, run the check against the received copy.
+
+    runnerkit deliver examples/lens-monk-run.zip delivery --duration 32
+    runnerkit check-delivery delivery
