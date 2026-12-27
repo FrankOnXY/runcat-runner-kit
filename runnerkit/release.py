@@ -142,10 +142,16 @@ def verify_release(
         raise RunnerError("Unknown release assets: " + ", ".join(sorted(unknown)))
     checked_names = names or manifest_names
     expected_names = checked_names | SIDECARS
-    actual_names = {path.name for path in directory.iterdir()}
-    if missing := expected_names - actual_names:
+    if names is None:
+        actual_names = {path.name for path in directory.iterdir()}
+        missing = expected_names - actual_names
+        unexpected = actual_names - expected_names
+    else:
+        missing = {name for name in expected_names if not (directory / name).exists()}
+        unexpected = set()
+    if missing:
         raise RunnerError("Missing release files: " + ", ".join(sorted(missing)))
-    if (unexpected := actual_names - expected_names) and names is None:
+    if unexpected:
         raise RunnerError("Unexpected release files: " + ", ".join(sorted(unexpected)))
     if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
         raise RunnerError("SHA256SUMS does not match the release manifest.")
