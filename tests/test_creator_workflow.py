@@ -71,3 +71,9 @@ class CreatorWorkflow(unittest.TestCase):
         self.assertEqual(report["runners"][0]["preview_frame_ms"], 32)
         (output / "preview.png").unlink()
         self.invoke("batch-check", output, "--gallery", code=1)
+
+    def test_existing_metadata_is_preserved(self):
+        target = self.folder / "meta.json"
+        target.write_text("existing", encoding="utf-8")
+        self.invoke("init-metadata", target, "--title", "Runner", "--author", "Creator", code=1)
+        self.assertEqual(target.read_text(encoding="utf-8"), "existing")
