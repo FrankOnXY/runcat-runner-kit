@@ -1,5 +1,6 @@
 """Validate multiple runner inputs and retain every result."""
 
+from collections import Counter
 from pathlib import Path
 
 from .archive import Runner, from_directory, from_zip
@@ -25,3 +26,7 @@ def batch_report(sources: list[Path], *, gallery: bool = False) -> list[dict]:
         except (OSError, RunnerError) as error:
             rows.append({"source": str(source), "ok": False, "error": str(error)})
     return rows
+
+def duplicate_slugs(rows: list[dict]) -> list[str]:
+    counts = Counter(row["slug"] for row in rows if row["ok"])
+    return sorted(slug for slug, count in counts.items() if count > 1)
