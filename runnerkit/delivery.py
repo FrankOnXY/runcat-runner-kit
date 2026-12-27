@@ -49,3 +49,24 @@ def delivery_report(runner: Runner, duration: int) -> dict:
 
 def report_bytes(report: dict) -> bytes:
     return (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def check_delivery(root: Path) -> dict:
+    """Recheck the actual handoff files after copying or transferring them."""
+    if root.is_symlink() or not root.is_dir():
+        raise RunnerError("Expected a delivery directory.")
+    archives = list(root.glob("*.zip"))
+    if len(archives) != 1 or archives[0].is_symlink():
+        raise RunnerError("Expected one regular import ZIP in the delivery directory.")
+    gallery_root = root / "gallery"
+    if gallery_root.is_symlink():
+        raise RunnerError("Expected a regular Gallery directory.")
+    runner, timing = verify_pair(archives[0], gallery_root / "runners")
+    report = delivery_report(runner, timing)
+    expected = report_bytes(report)
+    report_path = root / "report.json"
+    if report_path.is_symlink() or not report_path.is_file() or report_path.stat().st_size != len(expected):
+        raise RunnerError("The delivery report is missing or different from the verified runner.")
+    if report_path.read_bytes() != expected:
+        raise RunnerError("The delivery report does not match the verified runner.")
+    return report
