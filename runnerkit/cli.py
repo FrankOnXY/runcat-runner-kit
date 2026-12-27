@@ -6,6 +6,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
+from .analysis import measure
 from .archive import Runner, from_directory, from_frames, from_zip, new_output, pack, preview, rename_runner, write_directory
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
@@ -51,6 +52,9 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("source", type=Path)
     check.add_argument("--json", action="store_true", help="Write a versioned JSON report.")
     check.add_argument("--preview", type=Path, help="Verify APNG timing and pixels against the runner.")
+
+    analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
+    analyze.add_argument("source", type=Path)
 
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
     build.add_argument("source", type=Path)
@@ -123,6 +127,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "extract" and args.source.is_dir():
             raise RunnerError("For extract, pass an import ZIP.")
         runner = from_directory(args.source) if args.source.is_dir() else from_zip(args.source)
+        if args.command == "analyze":
+            print(json.dumps(measure(runner), indent=2))
+            return 0
         if args.command == "pack":
             pack(runner, args.output)
         elif args.command == "rename":
