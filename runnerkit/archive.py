@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 from shutil import rmtree
+from stat import S_IFMT, S_IFREG
 from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from zlib import compress, crc32
@@ -67,6 +68,8 @@ def from_zip(path: Path) -> Runner:
     try:
         with ZipFile(path) as archive:
             entries = archive.infolist()
+            if any(entry.orig_filename != entry.filename for entry in entries):
+                raise RunnerError("Runner ZIP contains an invalid entry name.")
             names = [entry.filename for entry in entries]
             if len(set(names)) != len(names) or "metadata.json" not in names:
                 raise RunnerError("ZIP entries must be unique and include metadata.json.")
@@ -77,6 +80,8 @@ def from_zip(path: Path) -> Runner:
             slugs = set()
             for item in members:
                 name = item.filename
+                if item.create_system == 3 and S_IFMT(item.external_attr >> 16) not in (0, S_IFREG):
+                    raise RunnerError(f"Expected a regular ZIP entry: {name}")
                 if item.file_size > ENTRY_LIMIT or item.compress_type not in (ZIP_STORED, ZIP_DEFLATED) or item.flag_bits & 1:
                     raise RunnerError(f"Unsupported or oversized ZIP entry: {name}")
                 if name == "metadata.json":
