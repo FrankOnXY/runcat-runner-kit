@@ -77,3 +77,16 @@ class CreatorWorkflow(unittest.TestCase):
         target.write_text("existing", encoding="utf-8")
         self.invoke("init-metadata", target, "--title", "Runner", "--author", "Creator", code=1)
         self.assertEqual(target.read_text(encoding="utf-8"), "existing")
+
+    def test_failed_output_cleanup_keeps_target_retryable(self):
+        from unittest.mock import patch
+
+        from runnerkit.archive import pack
+
+        file = self.folder / "failed.zip"
+        with patch("runnerkit.archive.ZipFile.writestr", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                pack(from_zip(SAMPLE), file)
+        self.assertFalse(file.exists())
+        pack(from_zip(SAMPLE), file)
+        self.assertEqual(from_zip(file).slug, "lens-monk-run")
