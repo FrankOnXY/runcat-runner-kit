@@ -1,0 +1,44 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from runnerkit.archive import from_zip
+from runnerkit.cli import main
+from runnerkit.metadata import LANGUAGES, read_metadata
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE = ROOT / "examples/lens-monk-run.zip"
+APNG = ROOT / "docs/media/lens-monk-preview.png"
+
+
+class CreatorWorkflow(unittest.TestCase):
+    def setUp(self):
+        scratch = TemporaryDirectory(prefix="runner creator ")
+        self.addCleanup(scratch.cleanup)
+        self.folder = Path(scratch.name)
+
+    def invoke(self, *args, code=0):
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            result = main([str(value) for value in args])
+        self.assertEqual(result, code, stderr.getvalue())
+        return stdout.getvalue(), stderr.getvalue()
+
+    def test_init_and_assemble_preserve_explicit_order(self):
+        meta = self.folder / "meta.json"
+        self.invoke("init-metadata", meta, "--title", "跑者", "--author", "Creator", "--tag", "human")
+        self.assertEqual(set(read_metadata(meta.read_bytes())["displayName"]), LANGUAGES)
+        source = from_zip(SAMPLE)
+        first = self.folder / "z.png"
+        second = self.folder / "a.png"
+        first.write_bytes(source.frames[source.names[0]])
+        second.write_bytes(source.frames[source.names[1]])
+        editable = self.folder / "new-runner"
+        self.invoke("assemble", editable, "--metadata", meta, "--frames", first, second)
+        self.assertEqual((editable / "frames/new-runner-frame-0.png").read_bytes(), first.read_bytes())
+        output = self.folder / "new.zip"
+        self.invoke("pack", editable, output)
+        self.assertEqual(from_zip(output).names, ["new-runner-frame-0.png", "new-runner-frame-1.png"])
