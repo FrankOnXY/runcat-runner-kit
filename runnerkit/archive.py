@@ -110,7 +110,10 @@ def new_output(output: Path):
         with stream:
             yield stream
     except BaseException:
-        output.unlink(missing_ok=True)
+        try:
+            output.unlink(missing_ok=True)
+        except OSError:
+            pass
         raise
 
 
@@ -171,6 +174,6 @@ def write_directory(runner: Runner, output: Path, *, duration: int | None = None
             (frames / name).write_bytes(runner.frames[name])
         if duration is not None:
             preview(runner, output / "preview.png", duration)
-    except (OSError, RunnerError):
+    except BaseException:
         rmtree(output, ignore_errors=True)
         raise
