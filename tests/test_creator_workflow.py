@@ -63,3 +63,11 @@ class CreatorWorkflow(unittest.TestCase):
         self.assertEqual([row["ok"] for row in result["runners"]], [False, True, True])
         self.assertEqual(result["duplicate_slugs"], ["lens-monk-run"])
         self.invoke("batch-check", SAMPLE, SAMPLE, code=0)
+
+    def test_gallery_batch_reports_preview_timing(self):
+        output = self.folder / "lens-monk-run"
+        self.invoke("gallery", SAMPLE, output, "--duration", 32)
+        report = json.loads(self.invoke("batch-check", output, "--gallery")[0])
+        self.assertEqual(report["runners"][0]["preview_frame_ms"], 32)
+        (output / "preview.png").unlink()
+        self.invoke("batch-check", output, "--gallery", code=1)
