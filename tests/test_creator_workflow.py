@@ -90,3 +90,11 @@ class CreatorWorkflow(unittest.TestCase):
         self.assertFalse(file.exists())
         pack(from_zip(SAMPLE), file)
         self.assertEqual(from_zip(file).slug, "lens-monk-run")
+
+    def test_analysis_reports_real_sample_bounds_and_seam(self):
+        report = json.loads(self.invoke("analyze", SAMPLE)[0])
+        self.assertEqual(report["dimensions"], {"width": 36, "height": 36})
+        self.assertEqual(report["distinct_frames"], 24)
+        self.assertEqual(report["loop_alpha_change_percent"], 3.01)
+        self.assertEqual(len(report["adjacent_alpha_change_percent"]), 23)
+        self.assertEqual(report["visible_bounds"]["bottom"], 36)
