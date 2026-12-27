@@ -97,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
 
     release = commands.add_parser("verify-release", help="Verify a complete downloaded release library.")
     release.add_argument("directory", type=Path)
+    release.add_argument("--asset", action="append", help="Verify these named assets against the manifest and checksums.")
     release.add_argument("--version", help="Require this package version.")
     release.add_argument("--commit", help="Require this full Git commit SHA.")
 
@@ -130,8 +131,10 @@ def main(argv: list[str] | None = None) -> int:
             _print_report(runner, None, False)
             return 0
         if args.command == "verify-release":
-            inventory = verify_release(args.directory, version=args.version, commit=args.commit)
-            print(f"Verified {len(inventory['assets'])} assets for v{inventory['version']} ({inventory['commit']}).")
+            names = set(args.asset) if args.asset else None
+            inventory = verify_release(args.directory, version=args.version, commit=args.commit, names=names)
+            count = len(names) if names is not None else len(inventory["assets"])
+            print(f"Verified {count} assets for v{inventory['version']} ({inventory['commit']}).")
             return 0
         if args.command == "gallery-check":
             runner, duration = check_submission(args.source, args.manifest)
