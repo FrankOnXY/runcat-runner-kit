@@ -127,7 +127,7 @@ def verify_release(
     directory: Path, *, version: str | None = None, commit: str | None = None,
     names: set[str] | None = None,
 ) -> dict:
-    """Verify a complete artifact library against its supplied manifest."""
+    """Verify the entire library by default, or explicitly named assets."""
     raw = _read_sidecar(directory / MANIFEST)
     manifest = _load_manifest(raw)
     if version is not None and manifest["version"] != version:
@@ -135,6 +135,8 @@ def verify_release(
     if commit is not None and manifest["commit"] != commit:
         raise RunnerError(f"Expected commit {commit}, found {manifest['commit']}.")
     assets = manifest["assets"]
+    if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
+        raise RunnerError("SHA256SUMS does not match the release manifest.")
     manifest_names = {asset["name"] for asset in assets}
     if names and (unknown := names - manifest_names):
         raise RunnerError("Unknown release assets: " + ", ".join(sorted(unknown)))
@@ -148,6 +150,4 @@ def verify_release(
     for asset in assets:
         if asset["name"] in checked_names and _asset(directory / asset["name"]) != asset:
             raise RunnerError(f"Size or SHA-256 mismatch: {asset['name']}")
-    if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
-        raise RunnerError("SHA256SUMS does not match the release manifest.")
     return manifest
