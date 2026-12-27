@@ -182,13 +182,22 @@ def preview(runner: Runner, output: Path, duration: int) -> None:
 
 
 
+@contextmanager
+def new_directory(output: Path):
+    """Reserve a new directory and remove it if writing fails."""
+    output.mkdir()
+    try:
+        yield output
+    except BaseException:
+        rmtree(output, ignore_errors=True)
+        raise
+
+
 def write_directory(runner: Runner, output: Path, *, duration: int | None = None) -> None:
     """Write a new editable folder from validated, in-memory runner data."""
     if output.name != runner.slug:
         raise RunnerError(f"Name the output directory {runner.slug}.")
-    # Exclusive mkdir prevents competing writers from taking over an existing folder.
-    output.mkdir()
-    try:
+    with new_directory(output):
         frames = output / "frames"
         frames.mkdir()
         (output / "metadata.json").write_bytes(runner.metadata_bytes)
@@ -196,6 +205,3 @@ def write_directory(runner: Runner, output: Path, *, duration: int | None = None
             (frames / name).write_bytes(runner.frames[name])
         if duration is not None:
             preview(runner, output / "preview.png", duration)
-    except BaseException:
-        rmtree(output, ignore_errors=True)
-        raise
