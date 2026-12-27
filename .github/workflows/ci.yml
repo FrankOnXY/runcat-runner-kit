@@ -71,6 +71,11 @@ jobs:
           mkdir gallery
           "$cli" gallery rebuilt.zip gallery/lens-monk-run --duration 32
           "$cli" gallery-check gallery/lens-monk-run
+          "$cli" batch-check --gallery gallery/lens-monk-run
+          "$cli" analyze "$sample" --preview "$GITHUB_WORKSPACE/docs/media/lens-monk-preview.png"
+          "$cli" rename "$sample" example-runner
+          "$cli" pack example-runner renamed.zip
+          "$cli" check renamed.zip
           "$cli" pack lens-monk-run repeated.zip
           cmp rebuilt.zip repeated.zip
       - name: Build the versioned runner, tutorial, and artifact manifest
