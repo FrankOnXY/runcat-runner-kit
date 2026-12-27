@@ -6,9 +6,9 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
-from .archive import Runner, from_directory, from_frames, from_zip, pack, preview, write_directory
+from .archive import Runner, from_directory, from_frames, from_zip, new_output, pack, preview, write_directory
 from .gallery import check_submission, export_gallery, verify_preview
-from .metadata import RunnerError
+from .metadata import RunnerError, metadata_template
 from .release import verify_release
 
 
@@ -85,9 +85,22 @@ def main(argv: list[str] | None = None) -> int:
     release.add_argument("--version", help="Require this package version.")
     release.add_argument("--commit", help="Require this full Git commit SHA.")
 
+    metadata = commands.add_parser("init-metadata", help="Write editable Gallery metadata.")
+    metadata.add_argument("output", type=Path)
+    metadata.add_argument("--title", required=True)
+    metadata.add_argument("--author", required=True)
+    metadata.add_argument("--type", default="color", choices=("color", "monochrome"))
+    metadata.add_argument("--tag", action="append", default=[])
+
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "init-metadata":
+            contents = metadata_template(args.title, args.author, args.type, args.tag)
+            with new_output(args.output) as output:
+                output.write(contents)
+            print(f"Created {args.output}.")
+            return 0
         if args.command == "assemble":
             runner = from_frames(args.output.name, args.metadata, args.frames)
             write_directory(runner, args.output)
