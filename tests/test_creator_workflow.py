@@ -54,3 +54,12 @@ class CreatorWorkflow(unittest.TestCase):
         self.assertEqual([observed.frames[name] for name in observed.names],
                          [before.frames[name] for name in before.names])
         self.assertEqual(observed.slug, "alternate-runner")
+
+    def test_batch_retains_results_after_invalid_input(self):
+        bad_path = self.folder / "invalid.zip"
+        bad_path.write_bytes(b"invalid")
+        text, _ = self.invoke("batch-check", bad_path, SAMPLE, SAMPLE, "--unique-slugs", code=1)
+        result = json.loads(text)
+        self.assertEqual([row["ok"] for row in result["runners"]], [False, True, True])
+        self.assertEqual(result["duplicate_slugs"], ["lens-monk-run"])
+        self.invoke("batch-check", SAMPLE, SAMPLE, code=0)
