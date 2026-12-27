@@ -76,3 +76,16 @@ class ReleaseTests(unittest.TestCase):
         (self.directory / MANIFEST).write_bytes((self.directory / MANIFEST).read_bytes() + b"\n")
         with self.assertRaisesRegex(RunnerError, "SHA256SUMS"):
             verify_release(self.directory)
+
+    def test_selected_asset_can_be_verified_without_downloading_the_rest(self):
+        (self.directory / "runner.whl").unlink()
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            result = main(["verify-release", str(self.directory), "--asset", "sample.zip", "--json"])
+        self.assertEqual(result, 0, stderr.getvalue())
+        observed = json.loads(stdout.getvalue())
+        self.assertEqual([item["name"] for item in observed["verified_assets"]], ["sample.zip"])
+        with self.assertRaisesRegex(RunnerError, "Unknown release assets"):
+            verify_release(self.directory, names={"absent"})
+        with self.assertRaisesRegex(RunnerError, "Missing release files"):
+            verify_release(self.directory)
