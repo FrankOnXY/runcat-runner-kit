@@ -6,7 +6,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
-from .archive import Runner, from_directory, from_zip, pack, preview, write_directory
+from .archive import Runner, from_directory, from_frames, from_zip, pack, preview, write_directory
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError
 from .release import verify_release
@@ -60,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
     extract.add_argument("source", type=Path)
     extract.add_argument("output", type=Path)
 
+    assemble = commands.add_parser("assemble", help="Create an editable runner from ordered PNGs and metadata.")
+    assemble.add_argument("output", type=Path, help="New directory named after the runner slug.")
+    assemble.add_argument("--metadata", type=Path, required=True)
+    assemble.add_argument("--frames", type=Path, nargs="+", required=True, help="Frame paths in playback order.")
+
     animate = commands.add_parser("preview", help="Build a looping APNG from a runner.")
     animate.add_argument("source", type=Path)
     animate.add_argument("output", type=Path)
@@ -83,6 +88,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "assemble":
+            runner = from_frames(args.output.name, args.metadata, args.frames)
+            write_directory(runner, args.output)
+            _print_report(runner, None, False)
+            return 0
         if args.command == "verify-release":
             inventory = verify_release(args.directory, version=args.version, commit=args.commit)
             print(f"Verified {len(inventory['assets'])} assets for v{inventory['version']} ({inventory['commit']}).")
