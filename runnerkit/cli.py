@@ -7,7 +7,8 @@ from pathlib import Path
 import sys
 
 from .analysis import measure
-from .archive import Runner, from_directory, from_frames, from_zip, new_output, pack, preview, rename_runner, write_directory
+from .archive import Runner, from_frames, new_output, pack, preview, rename_runner, write_directory
+from .batch import load_runner
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
@@ -126,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             raise RunnerError("For pack, pass the Gallery runner directory.")
         if args.command == "extract" and args.source.is_dir():
             raise RunnerError("For extract, pass an import ZIP.")
-        runner = from_directory(args.source) if args.source.is_dir() else from_zip(args.source)
+        runner = load_runner(args.source)
         if args.command == "analyze":
             print(json.dumps(measure(runner), indent=2))
             return 0
