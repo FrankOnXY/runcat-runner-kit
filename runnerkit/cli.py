@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
@@ -39,6 +40,11 @@ def _print_report(runner: Runner, duration: int | None, structured: bool) -> Non
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    try:
+        release_version = version("runcat-runner-kit")
+    except PackageNotFoundError:
+        release_version = "source checkout"
+    parser.add_argument("--version", action="version", version=f"runnerkit {release_version}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     check = commands.add_parser("check", help="Check a Gallery runner directory or import ZIP.")
