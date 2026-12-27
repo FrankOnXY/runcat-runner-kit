@@ -65,13 +65,19 @@ def write_manifest(directory: Path, version: str, commit: str) -> dict:
     if len(raw) > MAX_MANIFEST_BYTES:
         raise RunnerError("Release manifest exceeds 64 KiB.")
     manifest_path = directory / MANIFEST
-    with manifest_path.open("xb") as output:
-        output.write(raw)
+    checksums_path = directory / CHECKSUMS
+    created = []
     try:
-        with (directory / CHECKSUMS).open("xb") as output:
-            output.write(_checksum_bytes(assets, raw))
-    except OSError:
-        manifest_path.unlink()
+        for path, payload in ((manifest_path, raw), (checksums_path, _checksum_bytes(assets, raw))):
+            with path.open("xb") as output:
+                created.append(path)
+                output.write(payload)
+    except BaseException:
+        for path in reversed(created):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
     return manifest
 
