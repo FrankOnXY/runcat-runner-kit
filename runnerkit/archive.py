@@ -1,5 +1,6 @@
 """Create and inspect the ZIP format consumed by RunCat Neo."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
@@ -101,10 +102,22 @@ def from_zip(path: Path) -> Runner:
         raise RunnerError("The file is not a valid runner ZIP.") from error
 
 
+@contextmanager
+def new_output(output: Path):
+    """Write exclusively and clean up an incomplete file on failure."""
+    stream = output.open("xb")
+    try:
+        with stream:
+            yield stream
+    except BaseException:
+        output.unlink(missing_ok=True)
+        raise
+
+
 def pack(runner: Runner, output: Path) -> None:
     entries = {"metadata.json": runner.metadata_bytes}
     entries.update((f"frames/{name}", runner.frames[name]) for name in runner.names)
-    with ZipFile(output, "x", allowZip64=False) as archive:
+    with new_output(output) as stream, ZipFile(stream, "w", allowZip64=False) as archive:
         for name, contents in entries.items():
             info = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = ZIP_DEFLATED
@@ -122,7 +135,7 @@ def preview(runner: Runner, output: Path, duration: int) -> None:
         raise RunnerError("Preview frame duration must be 20–1000 ms.")
     width, height = runner.images[0].size
     row_size = width * 4  # One byte per RGBA channel.
-    with output.open("xb") as stream:
+    with new_output(output) as stream:
         stream.write(b"\x89PNG\r\n\x1a\n")
         stream.write(_png_chunk(b"IHDR", struct_pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)))
         stream.write(_png_chunk(b"acTL", struct_pack(">II", len(runner.images), 0)))
