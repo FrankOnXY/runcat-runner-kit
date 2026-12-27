@@ -30,3 +30,12 @@ def batch_report(sources: list[Path], *, gallery: bool = False) -> list[dict]:
 def duplicate_slugs(rows: list[dict]) -> list[str]:
     counts = Counter(row["slug"] for row in rows if row["ok"])
     return sorted(slug for slug, count in counts.items() if count > 1)
+
+def print_summary(rows: list[dict], duplicates: list[str]) -> None:
+    for row in rows:
+        if row["ok"]:
+            print(f"OK      {row['source']} · {row['slug']} · {row['frame_count']} frames")
+        else:
+            print(f"FAILED  {row['source']} · {row['error']}")
+    if duplicates:
+        print("Duplicate runner names: " + ", ".join(duplicates))

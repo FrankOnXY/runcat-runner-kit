@@ -8,7 +8,7 @@ import sys
 
 from .analysis import measure
 from .archive import Runner, from_frames, new_output, pack, preview, rename_runner, write_directory
-from .batch import batch_report, duplicate_slugs, load_runner
+from .batch import batch_report, duplicate_slugs, load_runner, print_summary
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
@@ -59,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
 
     batch = commands.add_parser("batch-check", help="Validate every runner in a list of paths.")
     batch.add_argument("sources", nargs="+", type=Path)
+    batch.add_argument("--format", choices=("json", "table"), default="json")
     batch.add_argument("--unique-slugs", action="store_true", help="Fail if more than one input uses the same slug.")
     batch.add_argument("--gallery", action="store_true", help="Also check each Gallery preview and its folder.")
 
@@ -112,7 +113,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "batch-check":
             rows = batch_report(args.sources, gallery=args.gallery)
             duplicates = duplicate_slugs(rows)
-            print(json.dumps({"schema_version": 1, "runners": rows, "duplicate_slugs": duplicates}, indent=2))
+            if args.format == "table":
+                print_summary(rows, duplicates)
+            else:
+                print(json.dumps({"schema_version": 1, "runners": rows, "duplicate_slugs": duplicates}, indent=2))
             return int(any(not row["ok"] for row in rows) or bool(args.unique_slugs and duplicates))
         if args.command == "init-metadata":
             contents = metadata_template(args.title, args.author, args.type, args.tag)
