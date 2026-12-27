@@ -7,7 +7,7 @@ from shutil import rmtree
 from stat import S_IFMT, S_IFREG
 from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
-from zlib import compress, crc32
+from zlib import compress, crc32, error as ZlibError
 
 from PIL import Image
 
@@ -63,6 +63,8 @@ def from_directory(path: Path) -> Runner:
 
 
 def from_zip(path: Path) -> Runner:
+    if not path.is_file():
+        raise RunnerError("Expected a regular runner ZIP file.")
     if path.stat().st_size > ARCHIVE_LIMIT:
         raise RunnerError("Runner ZIP exceeds 16 MiB.")
     try:
@@ -95,7 +97,7 @@ def from_zip(path: Path) -> Runner:
             if len(slugs) != 1:
                 raise RunnerError("ZIP frames must use a single runner name.")
             return _runner(slugs.pop(), archive.read("metadata.json"), frames)
-    except (BadZipFile, RuntimeError, NotImplementedError) as error:
+    except (BadZipFile, RuntimeError, NotImplementedError, ZlibError) as error:
         raise RunnerError("The file is not a valid runner ZIP.") from error
 
 
