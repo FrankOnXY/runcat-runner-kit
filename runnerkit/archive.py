@@ -1,12 +1,14 @@
 """Create and inspect the ZIP format consumed by RunCat Neo."""
 
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from itertools import islice
 from pathlib import Path
 from shutil import rmtree
+from stat import S_IFMT, S_IFREG
 from struct import pack as struct_pack
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
-from zlib import compress, crc32
+from zlib import compress, crc32, error as ZlibError
 
 from PIL import Image
 
@@ -61,12 +63,31 @@ def from_directory(path: Path) -> Runner:
     return _runner(slug, _bounded_read(metadata), frames)
 
 
+def from_frames(slug: str, metadata: Path, frames: list[Path]) -> Runner:
+    """Create a runner from ordered PNG inputs and existing Gallery metadata."""
+    check_slug(slug)
+    if not 2 <= len(frames) <= 30:
+        raise RunnerError("Pass between 2 and 30 ordered PNG files.")
+    if not metadata.is_file():
+        raise RunnerError("Expected a regular metadata JSON file.")
+    result = {}
+    for index, frame in enumerate(frames):
+        if not frame.is_file():
+            raise RunnerError(f"Expected a regular PNG file: {frame}")
+        result[f"{slug}-frame-{index}.png"] = _bounded_read(frame)
+    return _runner(slug, _bounded_read(metadata), result)
+
+
 def from_zip(path: Path) -> Runner:
+    if not path.is_file():
+        raise RunnerError("Expected a regular runner ZIP file.")
     if path.stat().st_size > ARCHIVE_LIMIT:
         raise RunnerError("Runner ZIP exceeds 16 MiB.")
     try:
         with ZipFile(path) as archive:
             entries = archive.infolist()
+            if any(entry.orig_filename != entry.filename for entry in entries):
+                raise RunnerError("Runner ZIP contains an invalid entry name.")
             names = [entry.filename for entry in entries]
             if len(set(names)) != len(names) or "metadata.json" not in names:
                 raise RunnerError("ZIP entries must be unique and include metadata.json.")
@@ -77,6 +98,8 @@ def from_zip(path: Path) -> Runner:
             slugs = set()
             for item in members:
                 name = item.filename
+                if item.create_system == 3 and S_IFMT(item.external_attr >> 16) not in (0, S_IFREG):
+                    raise RunnerError(f"Expected a regular ZIP entry: {name}")
                 if item.file_size > ENTRY_LIMIT or item.compress_type not in (ZIP_STORED, ZIP_DEFLATED) or item.flag_bits & 1:
                     raise RunnerError(f"Unsupported or oversized ZIP entry: {name}")
                 if name == "metadata.json":
@@ -90,14 +113,36 @@ def from_zip(path: Path) -> Runner:
             if len(slugs) != 1:
                 raise RunnerError("ZIP frames must use a single runner name.")
             return _runner(slugs.pop(), archive.read("metadata.json"), frames)
-    except (BadZipFile, RuntimeError, NotImplementedError) as error:
+    except (BadZipFile, RuntimeError, NotImplementedError, ZlibError) as error:
         raise RunnerError("The file is not a valid runner ZIP.") from error
+
+
+def rename_runner(runner: Runner, slug: str) -> Runner:
+    check_slug(slug)
+    names = [f"{slug}-frame-{index}.png" for index in range(len(runner.names))]
+    frames = {new: runner.frames[old] for new, old in zip(names, runner.names)}
+    return replace(runner, slug=slug, names=names, frames=frames)
+
+
+@contextmanager
+def new_output(output: Path):
+    """Write exclusively and clean up an incomplete file on failure."""
+    stream = output.open("xb")
+    try:
+        with stream:
+            yield stream
+    except BaseException:
+        try:
+            output.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def pack(runner: Runner, output: Path) -> None:
     entries = {"metadata.json": runner.metadata_bytes}
     entries.update((f"frames/{name}", runner.frames[name]) for name in runner.names)
-    with ZipFile(output, "x", allowZip64=False) as archive:
+    with new_output(output) as stream, ZipFile(stream, "w", allowZip64=False) as archive:
         for name, contents in entries.items():
             info = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = ZIP_DEFLATED
@@ -115,7 +160,7 @@ def preview(runner: Runner, output: Path, duration: int) -> None:
         raise RunnerError("Preview frame duration must be 20–1000 ms.")
     width, height = runner.images[0].size
     row_size = width * 4  # One byte per RGBA channel.
-    with output.open("xb") as stream:
+    with new_output(output) as stream:
         stream.write(b"\x89PNG\r\n\x1a\n")
         stream.write(_png_chunk(b"IHDR", struct_pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)))
         stream.write(_png_chunk(b"acTL", struct_pack(">II", len(runner.images), 0)))
@@ -151,6 +196,6 @@ def write_directory(runner: Runner, output: Path, *, duration: int | None = None
             (frames / name).write_bytes(runner.frames[name])
         if duration is not None:
             preview(runner, output / "preview.png", duration)
-    except (OSError, RunnerError):
+    except BaseException:
         rmtree(output, ignore_errors=True)
         raise

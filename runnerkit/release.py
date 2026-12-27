@@ -55,6 +55,8 @@ def write_manifest(directory: Path, version: str, commit: str) -> dict:
     """Record the files ready to publish in a fresh output directory."""
     _validate_header(version, commit)
     paths = sorted(directory.iterdir(), key=lambda path: path.name)
+    if len(paths) > 250:
+        raise RunnerError("A release library supports up to 250 assets.")
     if not paths:
         raise RunnerError("Release directory is empty.")
     for path in paths:
@@ -65,13 +67,19 @@ def write_manifest(directory: Path, version: str, commit: str) -> dict:
     if len(raw) > MAX_MANIFEST_BYTES:
         raise RunnerError("Release manifest exceeds 64 KiB.")
     manifest_path = directory / MANIFEST
-    with manifest_path.open("xb") as output:
-        output.write(raw)
+    checksums_path = directory / CHECKSUMS
+    created = []
     try:
-        with (directory / CHECKSUMS).open("xb") as output:
-            output.write(_checksum_bytes(assets, raw))
-    except OSError:
-        manifest_path.unlink()
+        for path, payload in ((manifest_path, raw), (checksums_path, _checksum_bytes(assets, raw))):
+            with path.open("xb") as output:
+                created.append(path)
+                output.write(payload)
+    except BaseException:
+        for path in reversed(created):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
     return manifest
 
@@ -89,6 +97,8 @@ def _read_sidecar(path: Path) -> bytes:
 def _load_manifest(raw: bytes) -> dict:
     try:
         manifest = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_json_object)
+    except RecursionError as error:
+        raise RunnerError("Release manifest is nested too deeply.") from error
     except (UnicodeError, json.JSONDecodeError) as error:
         raise RunnerError("Release manifest must contain UTF-8 JSON.") from error
     if (
@@ -115,8 +125,11 @@ def _load_manifest(raw: bytes) -> dict:
     return manifest
 
 
-def verify_release(directory: Path, *, version: str | None = None, commit: str | None = None) -> dict:
-    """Verify a complete artifact library against its supplied manifest."""
+def verify_release(
+    directory: Path, *, version: str | None = None, commit: str | None = None,
+    names: set[str] | None = None,
+) -> dict:
+    """Verify the entire library by default, or explicitly named assets."""
     raw = _read_sidecar(directory / MANIFEST)
     manifest = _load_manifest(raw)
     if version is not None and manifest["version"] != version:
@@ -124,15 +137,30 @@ def verify_release(directory: Path, *, version: str | None = None, commit: str |
     if commit is not None and manifest["commit"] != commit:
         raise RunnerError(f"Expected commit {commit}, found {manifest['commit']}.")
     assets = manifest["assets"]
-    expected_names = {asset["name"] for asset in assets} | SIDECARS
-    actual_names = {path.name for path in directory.iterdir()}
-    if missing := expected_names - actual_names:
+    manifest_names = {asset["name"] for asset in assets}
+    if names and (unknown := names - manifest_names):
+        raise RunnerError("Unknown release assets: " + ", ".join(sorted(unknown)))
+    checked_names = names or manifest_names
+    expected_names = checked_names | SIDECARS
+    if names is None:
+        actual_names = {path.name for path in directory.iterdir()}
+        missing = expected_names - actual_names
+        unexpected = actual_names - expected_names
+    else:
+        missing = {name for name in expected_names if not (directory / name).exists()}
+        unexpected = set()
+    if missing:
         raise RunnerError("Missing release files: " + ", ".join(sorted(missing)))
-    if unexpected := actual_names - expected_names:
+    if unexpected:
         raise RunnerError("Unexpected release files: " + ", ".join(sorted(unexpected)))
-    for asset in assets:
-        if _asset(directory / asset["name"]) != asset:
-            raise RunnerError(f"Size or SHA-256 mismatch: {asset['name']}")
     if _read_sidecar(directory / CHECKSUMS) != _checksum_bytes(assets, raw):
         raise RunnerError("SHA256SUMS does not match the release manifest.")
+    for asset in assets:
+        if asset["name"] not in checked_names:
+            continue
+        path = directory / asset["name"]
+        if path.is_symlink() or not path.is_file():
+            raise RunnerError(f"Expected a regular release asset: {path.name}")
+        if path.stat().st_size != asset["size"] or _asset(path) != asset:
+            raise RunnerError(f"Size or SHA-256 mismatch: {path.name}")
     return manifest

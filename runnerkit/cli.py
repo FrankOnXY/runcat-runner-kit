@@ -2,12 +2,15 @@
 
 import argparse
 import json
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
-from .archive import Runner, from_directory, from_zip, pack, preview, write_directory
+from .analysis import measure
+from .archive import Runner, from_frames, new_output, pack, preview, rename_runner, write_directory
+from .batch import batch_report, duplicate_slugs, load_runner, print_summary
 from .gallery import check_submission, export_gallery, verify_preview
-from .metadata import RunnerError
+from .metadata import RunnerError, metadata_template
 from .release import verify_release
 
 
@@ -39,12 +42,27 @@ def _print_report(runner: Runner, duration: int | None, structured: bool) -> Non
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    try:
+        release_version = version("runcat-runner-kit")
+    except PackageNotFoundError:
+        release_version = "source checkout"
+    parser.add_argument("--version", action="version", version=f"runnerkit {release_version}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     check = commands.add_parser("check", help="Check a Gallery runner directory or import ZIP.")
     check.add_argument("source", type=Path)
     check.add_argument("--json", action="store_true", help="Write a versioned JSON report.")
     check.add_argument("--preview", type=Path, help="Verify APNG timing and pixels against the runner.")
+
+    analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
+    analyze.add_argument("source", type=Path)
+    analyze.add_argument("--preview", type=Path, help="Add verified preview frame and loop durations.")
+
+    batch = commands.add_parser("batch-check", help="Validate every runner in a list of paths.")
+    batch.add_argument("sources", nargs="+", type=Path)
+    batch.add_argument("--format", choices=("json", "table"), default="json")
+    batch.add_argument("--unique-slugs", action="store_true", help="Fail if more than one input uses the same slug.")
+    batch.add_argument("--gallery", action="store_true", help="Also check each Gallery preview and its folder.")
 
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
     build.add_argument("source", type=Path)
@@ -53,6 +71,15 @@ def main(argv: list[str] | None = None) -> int:
     extract = commands.add_parser("extract", help="Extract a validated ZIP into an editable directory.")
     extract.add_argument("source", type=Path)
     extract.add_argument("output", type=Path)
+
+    assemble = commands.add_parser("assemble", help="Create an editable runner from ordered PNGs and metadata.")
+    assemble.add_argument("output", type=Path, help="New directory named after the runner slug.")
+    assemble.add_argument("--metadata", type=Path, required=True)
+    assemble.add_argument("--frames", type=Path, nargs="+", required=True, help="Frame paths in playback order.")
+
+    rename = commands.add_parser("rename", help="Write an editable copy using a new runner slug.")
+    rename.add_argument("source", type=Path)
+    rename.add_argument("output", type=Path, help="New directory named after the new slug.")
 
     animate = commands.add_parser("preview", help="Build a looping APNG from a runner.")
     animate.add_argument("source", type=Path)
@@ -71,15 +98,51 @@ def main(argv: list[str] | None = None) -> int:
 
     release = commands.add_parser("verify-release", help="Verify a complete downloaded release library.")
     release.add_argument("directory", type=Path)
+    release.add_argument("--json", action="store_true", help="Report the assets verified by this command.")
+    release.add_argument("--asset", action="append", help="Verify these named assets against the manifest and checksums.")
     release.add_argument("--version", help="Require this package version.")
     release.add_argument("--commit", help="Require this full Git commit SHA.")
+
+    metadata = commands.add_parser("init-metadata", help="Write editable Gallery metadata.")
+    metadata.add_argument("output", type=Path)
+    metadata.add_argument("--title", required=True)
+    metadata.add_argument("--author", required=True)
+    metadata.add_argument("--type", default="color", choices=("color", "monochrome"))
+    metadata.add_argument("--tag", action="append", default=[])
 
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "batch-check":
+            rows = batch_report(args.sources, gallery=args.gallery)
+            duplicates = duplicate_slugs(rows)
+            if args.format == "table":
+                print_summary(rows, duplicates)
+            else:
+                print(json.dumps({"schema_version": 1, "runners": rows, "duplicate_slugs": duplicates}, indent=2))
+            return int(any(not row["ok"] for row in rows) or bool(args.unique_slugs and duplicates))
+        if args.command == "init-metadata":
+            contents = metadata_template(args.title, args.author, args.type, args.tag)
+            with new_output(args.output) as output:
+                output.write(contents)
+            print(f"Created {args.output}.")
+            return 0
+        if args.command == "assemble":
+            runner = from_frames(args.output.name, args.metadata, args.frames)
+            write_directory(runner, args.output)
+            _print_report(runner, None, False)
+            return 0
         if args.command == "verify-release":
-            inventory = verify_release(args.directory, version=args.version, commit=args.commit)
-            print(f"Verified {len(inventory['assets'])} assets for v{inventory['version']} ({inventory['commit']}).")
+            names = set(args.asset) if args.asset else None
+            inventory = verify_release(args.directory, version=args.version, commit=args.commit, names=names)
+            count = len(names) if names is not None else len(inventory["assets"])
+            if args.json:
+                print(json.dumps({
+                    "schema_version": 1, "version": inventory["version"], "commit": inventory["commit"],
+                    "verified_assets": [asset for asset in inventory["assets"] if names is None or asset["name"] in names],
+                }, indent=2))
+            else:
+                print(f"Verified {count} assets for v{inventory['version']} ({inventory['commit']}).")
             return 0
         if args.command == "gallery-check":
             runner, duration = check_submission(args.source, args.manifest)
@@ -89,9 +152,19 @@ def main(argv: list[str] | None = None) -> int:
             raise RunnerError("For pack, pass the Gallery runner directory.")
         if args.command == "extract" and args.source.is_dir():
             raise RunnerError("For extract, pass an import ZIP.")
-        runner = from_directory(args.source) if args.source.is_dir() else from_zip(args.source)
+        runner = load_runner(args.source)
+        if args.command == "analyze":
+            report = measure(runner)
+            if args.preview:
+                duration = verify_preview(runner, args.preview)
+                report["timing"] = {"frame_ms": duration, "cycle_ms": duration * len(runner.names)}
+            print(json.dumps(report, indent=2))
+            return 0
         if args.command == "pack":
             pack(runner, args.output)
+        elif args.command == "rename":
+            runner = rename_runner(runner, args.output.name)
+            write_directory(runner, args.output)
         elif args.command == "extract":
             write_directory(runner, args.output)
         elif args.command == "preview":

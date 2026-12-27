@@ -24,13 +24,14 @@ def decode_png(data: bytes, name: str) -> Image.Image:
         raise RunnerError(f"{name} exceeds 512 KiB.")
     if len(data) < 29 or not data.startswith(PNG_HEADER) or data[28] != 0:
         raise RunnerError(f"{name} must be a non-interlaced PNG.")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    if not 10 <= width <= 100 or height != 36:
+        raise RunnerError(f"{name} must be 10–100 px wide and exactly 36 px tall.")
     try:
         with Image.open(BytesIO(data)) as image:
             if image.format != "PNG" or image.get_format_mimetype() == "image/apng":
                 raise RunnerError(f"{name} must be a static PNG.")
-            width, height = image.size
-            if not 10 <= width <= 100 or height != 36:
-                raise RunnerError(f"{name} must be 10–100 px wide and exactly 36 px tall.")
             image.verify()
         with Image.open(BytesIO(data)) as image:
             return image.convert("RGBA")

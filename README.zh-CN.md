@@ -13,7 +13,7 @@ RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行�
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.4.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.5.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -34,7 +34,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 样例已用 RunCat Neo 1.3.0 的原生导入代码验证。在应用中选择 **设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入**，打开生成的文件。
 
-[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.4.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
+[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.5.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
 
 ## 命令和格式
 
@@ -51,6 +51,18 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 自制跑者的目录名使用小写字母、数字和连字符。把元数据保存为 `metadata.json`，把帧放在 `frames/`，从 `<目录名>-frame-0.png` 开始连续编号。每个跑者需要 2–30 帧，所有帧尺寸一致，高 36 像素，宽 10–100 像素，并采用非隔行 PNG。元数据包含作者、十种语言的名称、渲染类型和 Gallery 支持的标签。
 
 输出文件或目录须为新路径。预览会保留重复帧和完全透明帧的时长。向 Gallery 投稿前，请运行上游校验器并遵循[投稿说明](https://github.com/runcat-dev/RunnerGallery/blob/main/CONTRIBUTING.md)。
+
+## 创作和批量验收
+
+先生成元数据，再把 PNG 按播放顺序交给组装命令。模板会用同一个名字填充十个语言字段，投稿前可逐项翻译。
+
+    runnerkit init-metadata metadata.json --title Scout --author Creator --tag human
+    runnerkit assemble scout --metadata metadata.json --frames pose-a.png pose-b.png
+    runnerkit analyze scout
+    runnerkit rename scout scout-original
+    runnerkit batch-check scout scout-original --unique-slugs --format table
+
+分析命令可附带 APNG，核对帧和循环时长。批量命令可用 --gallery 预检整组投稿目录。只下载一个发行构件时，将它与 RELEASE-MANIFEST.json 和 SHA256SUMS 放在同一目录，用 --asset 指定构件名验证。
 
 ## 开发与发布
 

@@ -19,3 +19,9 @@ Export a new folder with the gallery command, then run gallery-check. When check
 ## Bug reports
 
 Include the Runner Kit version, Python version, operating system, exact command and error. For a RunCat Neo import issue, include the app version and a shareable runner or reproduction. Preserve your source frames and metadata when reporting a packaging problem.
+
+For a release candidate, validate groups of Gallery submissions together with
+batch-check --gallery --unique-slugs. Use analyze with the checked preview
+to detect blank frames, edge clipping and an unexpectedly abrupt seam.
+The analysis describes properties of the runner. Review the animation itself
+at menu bar size before submitting it.

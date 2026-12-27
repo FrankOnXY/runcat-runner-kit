@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 from PIL import Image
 
 from inspect_runner import quality_report
+from runnerkit.analysis import measure
 from runnerkit.archive import from_zip
 from runnerkit.gallery import verify_preview
 
@@ -47,6 +48,9 @@ def main(output: Path) -> None:
 
     duration = verify_preview(runner, ROOT / "docs/media/lens-monk-preview.png")
     metrics = quality_report(runner, duration)
+    measurements = measure(runner)
+    measurements["timing"] = {"frame_ms": duration, "cycle_ms": duration * len(runner.names)}
+    (assets / "frame-analysis.json").write_text(json.dumps(measurements, indent=2) + "\n", encoding="utf-8")
     (assets / "runner-evidence.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
 
     package_version = version("runcat-runner-kit")
