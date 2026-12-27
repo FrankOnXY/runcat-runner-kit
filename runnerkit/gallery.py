@@ -75,6 +75,8 @@ def _check_manifest(path: Path, slug: str) -> None:
         raise RunnerError("Gallery manifest exceeds 4 KiB.")
     try:
         manifest = json.loads(data.decode("utf-8"), object_pairs_hook=unique_json_object)
+    except RecursionError as error:
+        raise RunnerError("Gallery manifest is nested too deeply.") from error
     except (UnicodeError, json.JSONDecodeError) as error:
         raise RunnerError("Gallery manifest must contain UTF-8 JSON.") from error
     if not isinstance(manifest, dict) or manifest.keys() != {"runners"}:
