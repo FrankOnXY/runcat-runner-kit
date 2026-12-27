@@ -9,6 +9,7 @@ import sys
 from .analysis import measure
 from .archive import Runner, from_frames, new_output, pack, preview, rename_runner, write_directory
 from .batch import batch_report, duplicate_slugs, load_runner, print_summary
+from .delivery import check_delivery, report_bytes, write_delivery
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
@@ -91,6 +92,14 @@ def main(argv: list[str] | None = None) -> int:
     gallery.add_argument("output", type=Path)
     gallery.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
 
+    deliver = commands.add_parser("deliver", help="Produce one folder with an import ZIP, Gallery files, and a report.")
+    deliver.add_argument("source", type=Path)
+    deliver.add_argument("output", type=Path)
+    deliver.add_argument("--duration", type=int, default=48, help="Milliseconds per frame.")
+
+    check_handoff = commands.add_parser("check-delivery", help="Recheck a handed-off runner bundle.")
+    check_handoff.add_argument("source", type=Path)
+
     submission = commands.add_parser("gallery-check", help="Check a prepared Gallery submission.")
     submission.add_argument("source", type=Path)
     submission.add_argument("--manifest", type=Path, help="Verify membership in the source Gallery manifest.")
@@ -144,6 +153,9 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"Verified {count} assets for v{inventory['version']} ({inventory['commit']}).")
             return 0
+        if args.command == "check-delivery":
+            print(report_bytes(check_delivery(args.source)).decode("utf-8"), end="")
+            return 0
         if args.command == "gallery-check":
             runner, duration = check_submission(args.source, args.manifest)
             _print_report(runner, duration, args.json)
@@ -153,6 +165,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "extract" and args.source.is_dir():
             raise RunnerError("For extract, pass an import ZIP.")
         runner = load_runner(args.source)
+        if args.command == "deliver":
+            report = write_delivery(runner, args.output, args.duration)
+            print(report_bytes(report).decode("utf-8"), end="")
+            return 0
         if args.command == "analyze":
             report = measure(runner)
             if args.preview:

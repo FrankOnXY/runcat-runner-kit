@@ -13,7 +13,7 @@ RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行�
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.5.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.6.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -34,7 +34,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 样例已用 RunCat Neo 1.3.0 的原生导入代码验证。在应用中选择 **设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入**，打开生成的文件。
 
-[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.5.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
+[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
 
 ## 命令和格式
 
@@ -71,3 +71,10 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 参见 [0.4 迭代记录](docs/iterations-v0.4.md)、[跑者验收标准](docs/runner-quality.md)和[维护者指南](docs/maintainer-guide.md)。
 
 反馈时请提供命令、Python 版本、完整报错和可分享的最小样例。项目使用 [MIT 许可证](LICENSE)。
+
+## 交付跑者
+
+一次生成导入 ZIP、Gallery 投稿目录和验收报告。将整个目录交给接收方后，可用校验命令复核实际拿到的文件。
+
+    runnerkit deliver examples/lens-monk-run.zip delivery --duration 32
+    runnerkit check-delivery delivery

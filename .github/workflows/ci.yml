@@ -76,6 +76,9 @@ jobs:
           "$cli" rename "$sample" example-runner
           "$cli" pack example-runner renamed.zip
           "$cli" check renamed.zip
+          "$cli" deliver "$sample" delivery --duration 32 > runner-delivery.json
+          "$cli" check-delivery delivery > verified-delivery.json
+          cmp runner-delivery.json verified-delivery.json
           "$cli" pack lens-monk-run repeated.zip
           cmp rebuilt.zip repeated.zip
       - name: Build the versioned runner, tutorial, and artifact manifest
