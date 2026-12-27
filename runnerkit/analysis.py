@@ -14,9 +14,19 @@ def measure(runner: Runner) -> dict:
         delta = ImageChops.difference(left, right).histogram()
         activity = sum(value * count for value, count in enumerate(delta))
         transitions.append(round(activity * 100 / (255 * width * height), 2))
+    bounds = [box for alpha in alphas if (box := alpha.getbbox()) is not None]
+    visible = None
+    if bounds:
+        visible = {
+            "left": min(box[0] for box in bounds),
+            "top": min(box[1] for box in bounds),
+            "right": max(box[2] for box in bounds),
+            "bottom": max(box[3] for box in bounds),
+        }
     return {
         "frame_count": len(images),
         "dimensions": {"width": width, "height": height},
+        "visible_bounds": visible,
         "loop_alpha_change_percent": transitions[-1],
         "adjacent_alpha_change_percent": transitions[:-1],
         "distinct_frames": len({frame.tobytes() for frame in images}),
