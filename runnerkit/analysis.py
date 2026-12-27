@@ -24,6 +24,8 @@ def measure(runner: Runner) -> dict:
             "bottom": max(box[3] for box in bounds),
         }
     return {
+        "schema_version": 1,
+        "slug": runner.slug,
         "frame_count": len(images),
         "dimensions": {"width": width, "height": height},
         "visible_bounds": visible,
