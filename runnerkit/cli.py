@@ -59,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
 
     batch = commands.add_parser("batch-check", help="Validate every runner in a list of paths.")
     batch.add_argument("sources", nargs="+", type=Path)
+    batch.add_argument("--gallery", action="store_true", help="Also check each Gallery preview and its folder.")
 
     build = commands.add_parser("pack", help="Build an import ZIP from a Gallery runner directory.")
     build.add_argument("source", type=Path)
@@ -108,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     duration = None
     try:
         if args.command == "batch-check":
-            rows = batch_report(args.sources)
+            rows = batch_report(args.sources, gallery=args.gallery)
             print(json.dumps({"schema_version": 1, "runners": rows}, indent=2))
             return int(any(not row["ok"] for row in rows))
         if args.command == "init-metadata":
