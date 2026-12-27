@@ -42,3 +42,15 @@ class CreatorWorkflow(unittest.TestCase):
         output = self.folder / "new.zip"
         self.invoke("pack", editable, output)
         self.assertEqual(from_zip(output).names, ["new-runner-frame-0.png", "new-runner-frame-1.png"])
+
+    def test_rename_preserves_metadata_pixels_and_order(self):
+        path = self.folder / "alternate-runner"
+        self.invoke("rename", SAMPLE, path)
+        zipped = self.folder / "alternate.zip"
+        self.invoke("pack", path, zipped)
+        observed = from_zip(zipped)
+        before = from_zip(SAMPLE)
+        self.assertEqual(observed.metadata_bytes, before.metadata_bytes)
+        self.assertEqual([observed.frames[name] for name in observed.names],
+                         [before.frames[name] for name in before.names])
+        self.assertEqual(observed.slug, "alternate-runner")
