@@ -89,6 +89,8 @@ def _read_sidecar(path: Path) -> bytes:
 def _load_manifest(raw: bytes) -> dict:
     try:
         manifest = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_json_object)
+    except RecursionError as error:
+        raise RunnerError("Release manifest is nested too deeply.") from error
     except (UnicodeError, json.JSONDecodeError) as error:
         raise RunnerError("Release manifest must contain UTF-8 JSON.") from error
     if (
