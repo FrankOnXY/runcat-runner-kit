@@ -22,3 +22,8 @@ runnerkit = "runnerkit.cli:main"
 
 [tool.setuptools]
 packages = ["runnerkit"]
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["runnerkit"]
