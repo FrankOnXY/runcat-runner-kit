@@ -1,5 +1,7 @@
 # Update or remove Runner Kit
 
+For 0.7.0 and later, [verify the signed release artifacts](signatures.md) before installation. The 0.6.0 verification example below covers an earlier version that predates signing.
+
 The CLI, runner artwork and copies imported into RunCat Neo have separate
 lifecycles. This example uses the
 [0.6.0 release](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0)
@@ -17,6 +19,21 @@ and a POSIX shell.
    `RELEASE-MANIFEST.json` and `SHA256SUMS` from the same release into
    `downloads/`. Check the expected tag and commit on GitHub.
 
+## Move from Python 3.10
+
+Runner Kit 0.7.0 requires Python 3.11 or later and Pillow 13. Keep the old environment until you have verified your workflow. Install Python 3.11 or a later supported version, then use its interpreter to create a new environment alongside the existing one. The following commands assume you have already verified the downloaded wheel.
+
+```sh
+python3.11 -m venv .venv-0.7.0
+. .venv-0.7.0/bin/activate
+python -m pip install ./downloads/runcat_runner_kit-0.7.0-py3-none-any.whl
+python -m pip check
+runnerkit --version
+runnerkit check examples/lens-monk-run.zip
+```
+
+Substitute your Python executable and a local runner ZIP as needed. Update automation to use the new environment after the checks pass. Existing runner ZIPs, metadata and delivery reports require no conversion.
+
 ## Verify and install
 
 With a trusted Runner Kit 0.5.0 or later already installed, check the
@@ -33,8 +50,7 @@ For a first installation, compare the output of
 `shasum -a 256 downloads/runcat_runner_kit-0.6.0-py3-none-any.whl` with the
 matching line in the release checksum file. Stop on a mismatch.
 
-Try the new release in a fresh environment alongside the old one. Use
-Python 3.10 or later. From the repository root, run
+This earlier 0.6.0 release supports Python 3.10 or later. From the repository root, run
 
 ```sh
 python3 -m venv .venv-0.6.0

@@ -19,6 +19,8 @@ jobs:
     permissions:
       actions: read
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -57,8 +59,14 @@ jobs:
           RELEASE_COMMIT: ${{ steps.ci.outputs.commit }}
         run: |
           gh run download "$CI_RUN" --name release-library --dir dist
-          python -m pip install .
+          python -m pip install --only-binary :all: -r tools/build-requirements.txt
+          python -m pip install --no-build-isolation --no-deps .
           runnerkit verify-release dist --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT"
+      - name: Sign source and generated assets with public Sigstore
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'dist/*'
+          create-storage-record: false
       - name: Publish verified files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,5 +85,5 @@ jobs:
               gh release edit "$GITHUB_REF_NAME" --draft=false
             fi
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag
+            gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag --notes "Compare revisions with runnerkit compare. Verify the Python source distribution, wheel and sample assets via https://github.com/FrankOnXY/runcat-runner-kit/blob/$GITHUB_REF_NAME/docs/signatures.md"
           fi

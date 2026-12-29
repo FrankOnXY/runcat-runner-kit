@@ -52,11 +52,11 @@ of runner validation. See [distribution and trust](security-design.md).
 
 ## Runtime dependencies
 
-The CLI uses Python 3.10 or later and Pillow. The interpreter supplies ZIP,
+The CLI uses Python 3.11 or later and Pillow 13. The interpreter supplies ZIP,
 JSON, path handling and SHA-256 support. The Swift ImageIO check, website
 builder and tutorial production tools run separately from the CLI. RunCat Neo
 imports the ZIP on macOS. Gallery submission and review take place upstream.
 
-## Changes after 0.6.0
+## Changes in 0.7.0
 
 [Comparison](../runnerkit/comparison.py) loads two validated runners independently. It aligns decoded frames in playback order, then produces one report for the CLI to render as text or JSON. A comparison does not write archives. See [compare two runners](compare.md) for the report schema.

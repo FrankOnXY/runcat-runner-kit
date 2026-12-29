@@ -1,13 +1,19 @@
 # RunCat Runner Kit release notes
 
 For installation and current command syntax, see the [README](README.md).
-To update the CLI, install the desired wheel in the same Python environment.
+To update the CLI, install the desired wheel in a compatible Python environment.
 For RunCat Neo, use the runner import ZIP. The Gallery archive contains extra
 files for submission.
 
-## Unreleased
+## [0.7.0](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.7.0) · Compare runner revisions
+
+The CLI now requires Python 3.11 or later and Pillow 13. Python 3.10 users
+should [create a fresh virtual environment](docs/upgrade.md#move-from-python-310)
+before installing this version. The RunCat Neo import ZIP works without Python.
 
 [Compare two runner revisions](docs/compare.md) from directories or ZIP files. The report distinguishes metadata edits and frame changes from differences in PNG encoding. Use `--fail-on-change` for automated comparisons. Existing runners and delivery reports need no migration.
+
+The source and release files for this version have [signature verification instructions](docs/signatures.md). Review the [upgrade guide](docs/upgrade.md) before changing your installation.
 
 ## [0.6.0](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0) · Share a verified runner
 

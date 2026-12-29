@@ -19,7 +19,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        python: ['3.10', '3.12', '3.14']
+        python: ['3.11', '3.12', '3.14']
         include:
           - os: windows-latest
             python: '3.12'
@@ -102,9 +102,17 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - run: python -m pip install build twine
-      - run: python -m build
-      - run: python -m twine check --strict dist/*
+      - name: Build the release library twice and compare all bytes
+        run: |
+          python -m pip install --only-binary :all: -r tools/build-requirements.txt
+          python -m pip install --no-build-isolation --no-deps .
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          python tools/build_release.py dist "$GITHUB_SHA"
+          python tools/build_release.py "$RUNNER_TEMP/repeated-release" "$GITHUB_SHA"
+          diff -rq dist "$RUNNER_TEMP/repeated-release"
+          python tools/build_site.py "$RUNNER_TEMP/site-a"
+          python tools/build_site.py "$RUNNER_TEMP/site-b"
+          diff -rq "$RUNNER_TEMP/site-a" "$RUNNER_TEMP/site-b"
       - name: Exercise the installed CLI with the example runner
         run: |
           python -m venv "$RUNNER_TEMP/wheel-test"
@@ -136,18 +144,12 @@ jobs:
           cmp runner-delivery.json verified-delivery.json
           "$cli" pack lens-monk-run repeated.zip
           cmp rebuilt.zip repeated.zip
-      - name: Build the versioned runner, tutorial, and artifact manifest
+      - name: Verify the versioned runner, Gallery and artifact manifest
         run: |
-          python -m pip install .
-          python tools/build_runner.py "$RUNNER_TEMP/runner-artifacts"
-          cp "$RUNNER_TEMP/runner-artifacts"/lens-monk-* dist/
-          cp site/assets/tutorial.mp4 dist/lens-monk-tutorial.mp4
-          cp site/assets/tutorial.zh.vtt dist/lens-monk-tutorial.zh.vtt
-          cp site/assets/tutorial.en.vtt dist/lens-monk-tutorial.en.vtt
           python -m runnerkit.cli check dist/lens-monk-run.zip --preview dist/lens-monk-preview.png --json > "$RUNNER_TEMP/release-runner-report.json"
           python -m zipfile -e dist/lens-monk-gallery.zip "$RUNNER_TEMP/release-gallery"
           python -m runnerkit.cli gallery-check "$RUNNER_TEMP/release-gallery/runners/lens-monk-run"
-          python tools/build_release_manifest.py dist "$GITHUB_SHA"
+          python -m runnerkit.cli verify-release dist --commit "$GITHUB_SHA"
           (cd dist && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

@@ -1,5 +1,7 @@
 # Contributing to RunCat Runner Kit
 
+See [project governance](GOVERNANCE.md) for decisions and responsibilities. Follow our [code of conduct](CODE_OF_CONDUCT.md) in project discussions.
+
 ## Start with the right channel
 
 - Download a [release](https://github.com/FrankOnXY/runcat-runner-kit/releases) or follow the [installation guide](README.md#install).
@@ -9,21 +11,23 @@
 
 ## Set up a checkout
 
-Use Python 3.10 or later in an isolated environment. From the repository root on macOS or Linux, run
+Use Python 3.11 or later in an isolated environment. From the repository root on macOS or Linux, run
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install .
+python -m pip install . coverage==7.18.1 ruff==0.17.8
 python -m unittest discover -s tests -v
 python tools/build_site.py dist/site
 ```
+
+For release builds, install the [builder requirements](tools/build-requirements.txt) in a separate environment. For staged installation, pip supports `python -m pip install --root "$DESTDIR" --ignore-installed --no-deps .` in a dedicated build environment. Select the target virtual environment for normal installation.
 
 Try the bundled sample with `runnerkit check examples/lens-monk-run.zip`. Use temporary directories in tests. Keep expected frame order, timing, metadata and generated file names explicit. Changes to the CLI should cover both the output and the exit status.
 
 ## Coding conventions
 
-Follow [PEP 8](https://peps.python.org/pep-0008/) for naming and indentation. Use four spaces, snake_case functions and CapWords classes. Keep filesystem work in the archive and delivery layers. Keep presentation and process exit codes in the CLI. Use `pathlib.Path` and explicit text encodings. Target Python 3.10 syntax.
+Follow [PEP 8](https://peps.python.org/pep-0008/) for naming and indentation. Use four spaces, snake_case functions and CapWords classes. Keep filesystem work in the archive and delivery layers. Keep presentation and process exit codes in the CLI. Use `pathlib.Path` and explicit text encodings. Target Python 3.11 syntax.
 
 Run `python -m ruff check runnerkit tests tools`. The [Ruff configuration](pyproject.toml) selects import, syntax, warning, bugbear, security and modernization checks. Reviewers check naming, API boundaries and useful diagnostics separately.
 
@@ -36,7 +40,7 @@ Every major feature must include automated tests in the same pull request. Cover
 ## Submit a pull request
 
 1. Fork the repository, create a focused branch from the latest `main` and keep unrelated formatting out of the diff.
-2. Match the existing style. Run the [quality checks](docs/quality-checks.md) and fix warnings. A necessary exception must be narrow and include its reason next to the code.
+2. Follow the coding conventions above. Run the [quality checks](docs/quality-checks.md) and fix warnings. A necessary exception must be narrow and include its reason next to the code.
 3. Update the English and Chinese user guides where behavior changes. Record user-visible changes, compatibility and upgrade steps in [the release notes](CHANGELOG.md).
 4. Open a pull request against `main`. Describe what changed, link the relevant issue and list the tests you ran. Include a small example for changes to user-visible output. Address review feedback and wait for the automated checks to pass.
 
