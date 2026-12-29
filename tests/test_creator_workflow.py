@@ -129,6 +129,30 @@ class CreatorWorkflow(unittest.TestCase):
         _, error = self.invoke("check-delivery", moved, code=1)
         self.assertIn("report does not match", error)
 
+    def test_check_delivery_requires_a_single_identifiable_archive_and_report(self):
+        delivery = self.folder / "delivery"
+        self.invoke("check-delivery", delivery, code=1)
+        self.invoke("deliver", SAMPLE, delivery)
+        archive = delivery / "lens-monk-run.zip"
+        extra = delivery / "duplicate.zip"
+        extra.write_bytes(archive.read_bytes())
+        self.assertIn("one regular import ZIP", self.invoke("check-delivery", delivery, code=1)[1])
+        extra.unlink()
+        archive.rename(extra)
+        self.assertIn("Expected import ZIP name", self.invoke("check-delivery", delivery, code=1)[1])
+        extra.rename(archive)
+        (delivery / "report.json").unlink()
+        self.assertIn("report is missing", self.invoke("check-delivery", delivery, code=1)[1])
+
+    def test_delivery_detects_independently_edited_gallery_metadata(self):
+        delivery = self.folder / "delivery"
+        self.invoke("deliver", SAMPLE, delivery)
+        metadata = delivery / "gallery/runners/lens-monk-run/metadata.json"
+        fields = json.loads(metadata.read_bytes())
+        fields["author"] = "Another creator"
+        metadata.write_text(json.dumps(fields), encoding="utf-8")
+        self.assertIn("different runner data", self.invoke("check-delivery", delivery, code=1)[1])
+
     def test_delivery_error_does_not_leave_partial_output(self):
         delivery = self.folder / "delivery"
         self.invoke("deliver", SAMPLE, delivery, "--duration", 19, code=1)

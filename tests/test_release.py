@@ -59,6 +59,39 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(RunnerError, "Missing release files: sample.zip"):
             verify_release(self.directory)
 
+    def test_release_inputs_are_validated_before_writing_files(self):
+        with TemporaryDirectory() as staging:
+            directory = Path(staging)
+            for version, commit, diagnostic in [
+                ("1.0", COMMIT, "version"),
+                (VERSION, "short", "commit"),
+                (VERSION, COMMIT, "empty"),
+            ]:
+                with self.subTest(version=version, commit=commit):
+                    with self.assertRaisesRegex(RunnerError, diagnostic):
+                        write_manifest(directory, version, commit)
+            self.assertEqual(list(directory.iterdir()), [])
+            (directory / "nested").mkdir()
+            with self.assertRaisesRegex(RunnerError, "regular release asset"):
+                write_manifest(directory, VERSION, COMMIT)
+            self.assertFalse((directory / MANIFEST).exists())
+
+    def test_manifest_validates_schema_and_asset_records(self):
+        assets = self.manifest["assets"]
+        for changes, diagnostic in [
+            ({"schema_version": True}, "schema"),
+            ({"assets": []}, "list its assets"),
+            ({"assets": [{"name": "runner.whl"}]}, "requires name"),
+            ({"assets": [dict(assets[0], size=-1)]}, "Invalid size"),
+            ({"assets": [dict(assets[0], sha256="invalid")]}, "digest"),
+            ({"assets": list(reversed(assets))}, "sorted and unique"),
+        ]:
+            with self.subTest(changes=changes):
+                contents = json.dumps({**self.manifest, **changes})
+                (self.directory / MANIFEST).write_text(contents, encoding="utf-8")
+                with self.assertRaisesRegex(RunnerError, diagnostic):
+                    verify_release(self.directory)
+
     def test_manifest_rejects_paths_and_duplicates(self):
         with self.subTest("path"):
             manifest = json.loads((self.directory / MANIFEST).read_text(encoding="utf-8"))

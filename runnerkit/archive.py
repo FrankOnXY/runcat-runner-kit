@@ -120,7 +120,7 @@ def from_zip(path: Path) -> Runner:
 def rename_runner(runner: Runner, slug: str) -> Runner:
     check_slug(slug)
     names = [f"{slug}-frame-{index}.png" for index in range(len(runner.names))]
-    frames = {new: runner.frames[old] for new, old in zip(names, runner.names)}
+    frames = {new: runner.frames[old] for new, old in zip(names, runner.names, strict=True)}
     return replace(runner, slug=slug, names=names, frames=frames)
 
 

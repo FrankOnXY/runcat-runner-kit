@@ -37,7 +37,8 @@ def main() -> None:
         folder = stage / SLUG
         runner = from_directory(folder)
         duration = verify_preview(runner, folder / "preview.png")
-        assert duration == FRAME_MS
+        if duration != FRAME_MS:
+            raise ValueError(f"Expected {FRAME_MS} ms per preview frame, got {duration} ms.")
         pack(runner, output / "lens-monk-run.zip")
         (output / "lens-monk-preview.png").write_bytes((folder / "preview.png").read_bytes())
         archive_files(

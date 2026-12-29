@@ -1,5 +1,6 @@
 """Measure the bundled runner's visibility and loop continuity."""
 
+from itertools import pairwise
 from pathlib import Path
 import statistics
 import sys
@@ -19,7 +20,7 @@ def quality_report(runner: Runner, duration: int) -> dict:
         histogram = ImageChops.difference(a, b).histogram()
         return sum(value * count for value, count in enumerate(histogram)) / (255 * width * height)
 
-    intra = [distance(left, right) for left, right in zip(alphas, alphas[1:])]
+    intra = [distance(left, right) for left, right in pairwise(alphas)]
     loop = distance(alphas[-1], alphas[0])
     return {
         "frames": len(frames),

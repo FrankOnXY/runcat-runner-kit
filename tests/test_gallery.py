@@ -37,6 +37,14 @@ class GalleryTests(unittest.TestCase):
                 "check", str(SAMPLE), "--preview", str(ROOT / "docs/media/lens-monk-preview.png")
             ]), 0)
 
+    def test_preview_requires_an_animation_with_the_expected_frame_count(self):
+        path = self.output.with_suffix(".png")
+        with self.assertRaisesRegex(RunnerError, "regular preview"):
+            verify_preview(self.runner, path)
+        path.write_bytes(self.runner.frames[self.runner.names[0]])
+        with self.assertRaisesRegex(RunnerError, "looping APNG"):
+            verify_preview(self.runner, path)
+
     def test_preview_with_reversed_frames_is_rejected(self):
         path = self.output.with_suffix(".png")
         preview(replace(self.runner, images=self.runner.images[::-1]), path, 32)

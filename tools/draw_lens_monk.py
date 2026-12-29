@@ -65,7 +65,7 @@ def gait(poses, phase):
         0.5 * (2 * b + (-a + c) * fraction
                + (2 * a - 5 * b + 4 * c - d) * fraction**2
                + (-a + 3 * b - 3 * c + d) * fraction**3)
-        for a, b, c, d in zip(first, start, end, last)
+        for a, b, c, d in zip(first, start, end, last, strict=True)
     )
 
 
@@ -103,7 +103,7 @@ class Canvas:
                 s = 1 - t
                 polygon.append(tuple(
                     s**3 * a + 3 * s**2 * t * b + 3 * s * t**2 * c + t**3 * d
-                    for a, b, c, d in zip(start, p1, p2, end)
+                    for a, b, c, d in zip(start, p1, p2, end, strict=True)
                 ))
         if outline:
             self.stroke([*polygon, polygon[0]], width * 2, outline)
