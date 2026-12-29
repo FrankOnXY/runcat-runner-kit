@@ -39,4 +39,5 @@ jobs:
             exceptions+=(--ignore-vuln CVE-2026-137940)
           fi
           python -m pip_audit --strict "${exceptions[@]}" -r "$RUNNER_TEMP/runtime.txt"
-          python -m pip_audit --strict "${exceptions[@]}" --require-hashes -r tools/build.lock
+          # Read every applicable lock entry, including preinstalled build tools.
+          python -m pip_audit --strict "${exceptions[@]}" --disable-pip --require-hashes -r tools/build.lock

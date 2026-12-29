@@ -188,6 +188,78 @@ class DocumentationLinks(unittest.TestCase):
             ],
         )
 
+    def test_multiline_reference_label_matches_folded_heading_key(self):
+        self.readme.write_text(
+            "# [Setup][my ref]\n[my\n  REF]: README.md\n[here](#setup)\n"
+            "[other\n  key]: missing.md\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root), ["README.md:5: missing file or directory: missing.md"]
+        )
+
+    def test_empty_angle_destination_defines_a_reference(self):
+        self.readme.write_text(
+            "# [Setup][ref]\n[ref]: <>\n[ok](#setup) [wrong](#setupref)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), ["README.md:3: missing heading: #setupref"])
+
+    def test_reference_key_keeps_emphasis_delimiters_during_lookup(self):
+        self.readme.write_text(
+            "# [__Setup__][_ref_]\n[_ref_]: README.md\n"
+            "# [Other][ref]\n[defined](#setup) [literal](#otherref)\n"
+            "[wrong](#other)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), ["README.md:5: missing heading: #other"])
+
+    def test_extra_list_padding_starts_indented_code(self):
+        self.readme.write_text(
+            "-     code\n\n      [example](missing.md)\n  [real](visible.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root), ["README.md:4: missing file or directory: visible.md"]
+        )
+
+    def test_backticks_in_titles_do_not_hide_intervening_links(self):
+        self.readme.write_text(
+            '[one](README.md "`") [real](missing.md) [two](README.md "`")\n'
+            "[three](README.md '`')\n[other](other.md)\n[four](README.md '`')\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:1: missing file or directory: missing.md",
+                "README.md:3: missing file or directory: other.md",
+            ],
+        )
+
+    def test_thematic_break_does_not_indent_the_next_block(self):
+        self.readme.write_text(
+            "- - -\n\n    [example](missing.md)\n\n[real](visible.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root), ["README.md:5: missing file or directory: visible.md"]
+        )
+
+    def test_nested_list_markers_can_introduce_a_fence(self):
+        self.readme.write_text(
+            "- - ~~~\n    [example](missing.md)\n    ~~~\n"
+            "    [nested](visible.md)\n[outside](other.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:4: missing file or directory: visible.md",
+                "README.md:5: missing file or directory: other.md",
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,7 @@ python -m unittest discover -s tests -v
 python tools/build_site.py dist/site
 ```
 
-For release builds, install the [builder requirements](tools/build-requirements.txt) in a separate environment. For staged installation, pip supports `python -m pip install --root "$DESTDIR" --ignore-installed --no-deps .` in a dedicated build environment. Select the target virtual environment for normal installation.
+For release builds, use a separate Python 3.12 environment. Install the [locked build tools](tools/build.lock) with `python -m pip install --require-hashes --only-binary :all: -r tools/build.lock`. See [dependency review](docs/maintenance.md#dependency-review) before updating the build requirements. For staged installation, pip supports `python -m pip install --root "$DESTDIR" --ignore-installed --no-deps .` in a dedicated build environment. Select the target virtual environment for normal installation.
 
 Try the bundled sample with `runnerkit check examples/lens-monk-run.zip`. Use temporary directories in tests. Keep expected frame order, timing, metadata and generated file names explicit. Changes to the CLI should cover both the output and the exit status.
 
