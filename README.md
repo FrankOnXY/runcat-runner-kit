@@ -9,6 +9,8 @@
 
 [Project site](https://frankonxy.github.io/runcat-runner-kit/en.html) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases) · [Issue tracker](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Release notes](CHANGELOG.md) · [Quality checks](docs/quality-checks.md)
+
 RunCat Runner Kit is an independent command-line utility for preparing custom runners for RunCat Neo. It validates runner metadata and animation frames, creates an importable ZIP, and renders a looping APNG preview. It can also unpack an existing runner for editing, preflight a Gallery submission and verify a complete release download. All commands process files locally.
 
 ## Install
