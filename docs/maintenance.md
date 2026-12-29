@@ -50,7 +50,14 @@ identify the last verified download and known limitations.
 
 ## Dependency review
 
-The [dependency review workflow](../.github/workflows/dependencies.yml) runs on pull requests, main updates and a weekly schedule. Audit the runtime requirement resolved from `pyproject.toml`, the release pins in `tools/build-requirements.txt` and their dependencies with pip-audit. Install updated versions in a clean virtual environment and repeat the two-build comparison. Read the workflow log on failure. Distinguish registry errors from an advisory. Check whether affected code is distributed, runs at build time or handles project inputs. Upgrade affected components and rerun the checks. If a report is inapplicable, retain the component, version, reasoning and review date with the issue or private advisory. Revisit that decision on a dependency change. Handle confidential findings through [SECURITY.md](../SECURITY.md).
+The [dependency review workflow](../.github/workflows/dependencies.yml) runs on pull requests, main updates and a weekly schedule. Audit the runtime requirement resolved from `pyproject.toml`, the resolved build dependencies in [the hashed lock file](../tools/build.lock) with pip-audit. Install updated versions in a clean virtual environment and repeat the two-build comparison. Read the workflow log on failure. Distinguish registry errors from an advisory. Check whether affected code is distributed, runs at build time or handles project inputs. Upgrade affected components and rerun the checks. If a report is inapplicable, retain the component, version, reasoning and review date with the issue or private advisory. Revisit that decision on a dependency change. Handle confidential findings through [SECURITY.md](../SECURITY.md).
+
+Update [the direct build requirements](../tools/build-requirements.txt) and regenerate the lock file together. Use a trusted Python package index. Review the full diff, including platform-specific packages. The build and release workflows require hashes for all dependencies.
+
+```sh
+uv pip compile --generate-hashes --universal --python-version 3.12 --only-binary :all: --no-header --no-annotate -o tools/build.lock tools/build-requirements.txt
+python -m pip install --require-hashes --only-binary :all: -r tools/build.lock
+```
 
 ### Pillow advisory review, 2026-12-29
 

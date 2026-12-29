@@ -59,7 +59,7 @@ jobs:
           RELEASE_COMMIT: ${{ steps.ci.outputs.commit }}
         run: |
           gh run download "$CI_RUN" --name release-library --dir dist
-          python -m pip install --only-binary :all: -r tools/build-requirements.txt
+          python -m pip install --require-hashes --only-binary :all: -r tools/build.lock
           python -m pip install --no-build-isolation --no-deps .
           runnerkit verify-release dist --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT"
       - name: Sign source and generated assets with public Sigstore

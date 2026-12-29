@@ -1,12 +1,15 @@
-"""Exercise source archive normalization without installing release tools."""
+"""Exercise release staging and source archives without installing release tools."""
 
-from io import BytesIO
+from contextlib import redirect_stderr, redirect_stdout
+from io import BytesIO, StringIO
 from pathlib import Path
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from tools.build_release import normalize_sdist
+from runnerkit.release import verify_release
+from tools.build_release import main, normalize_sdist
 
 
 class ReleaseArchiveTests(unittest.TestCase):
@@ -57,3 +60,61 @@ class ReleaseArchiveTests(unittest.TestCase):
                 normalize_sdist(path, 1700000000)
             self.assertEqual(path.read_bytes(), original)
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+
+class ReleaseStagingTests(unittest.TestCase):
+    def test_invalid_commit_is_rejected_before_any_build_or_output(self):
+        with TemporaryDirectory() as scratch, patch("tools.build_release.build_library") as build:
+            output = Path(scratch) / "dist"
+            for commit in ("a" * 39, "f" * 41, "g" * 40, "A" * 40, "a" * 40 + "\n", "--help"):
+                with self.subTest(commit=commit), redirect_stderr(StringIO()) as errors:
+                    with self.assertRaises(SystemExit) as stopped:
+                        main(["--", str(output), commit])
+                    self.assertEqual(stopped.exception.code, 2)
+                    self.assertIn("Git commit SHA", errors.getvalue())
+                    self.assertFalse(output.exists())
+            build.assert_not_called()
+
+    def test_invalid_timestamp_or_existing_destination_stops_before_build(self):
+        with TemporaryDirectory() as scratch, patch("tools.build_release.build_library") as build:
+            output = Path(scratch) / "dist"
+            for timestamp in ("", "-1", "12.5", "4294967296"):
+                with self.subTest(timestamp=timestamp), redirect_stderr(StringIO()) as errors:
+                    with patch.dict("os.environ", SOURCE_DATE_EPOCH=timestamp), self.assertRaises(SystemExit):
+                        main([str(output), "a" * 40])
+                    self.assertIn("SOURCE_DATE_EPOCH", errors.getvalue())
+                    self.assertFalse(output.exists())
+            output.mkdir()
+            with patch.dict("os.environ", SOURCE_DATE_EPOCH="1700000000"), redirect_stderr(StringIO()) as errors:
+                with self.assertRaises(SystemExit):
+                    main([str(output), "a" * 40])
+                self.assertIn("new release output directory", errors.getvalue())
+            self.assertEqual(list(output.iterdir()), [])
+            build.assert_not_called()
+
+    def test_caller_arguments_are_used_only_for_inventory_and_copy(self):
+        commit = "ab" * 20
+        with TemporaryDirectory() as scratch:
+            output = Path(scratch) / "--draft files"
+
+            def stage_sample(stage, epoch):
+                self.assertNotEqual(stage, output)
+                self.assertEqual(epoch, 1700000000)
+                library = stage / "library"
+                library.mkdir()
+                (library / "sample.zip").write_bytes(b"sample")
+                return library
+
+            with (
+                patch.dict("os.environ", SOURCE_DATE_EPOCH="1700000000"),
+                patch("tools.build_release.build_library", side_effect=stage_sample) as build,
+                patch("tools.build_release.version", return_value="0.7.0"),
+                patch("tools.build_release.subprocess.run") as process,
+                redirect_stdout(StringIO()),
+            ):
+                main([str(output), commit])
+            build.assert_called_once()
+            process.assert_not_called()
+            self.assertFalse(build.call_args.args[0].exists())
+            verified = verify_release(output, version="0.7.0", commit=commit)
+            self.assertEqual([item["name"] for item in verified["assets"]], ["sample.zip"])

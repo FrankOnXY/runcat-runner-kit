@@ -28,7 +28,7 @@ jobs:
           python -c 'import tomllib; print(*tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"], sep="\n")' > "$RUNNER_TEMP/runtime.txt"
           # See docs/maintenance.md for the limited Pillow 13.0.0 exception.
           exceptions=()
-          if grep -Fxq 'Pillow==13.0.0' tools/build-requirements.txt; then
+          if grep -Fxq 'Pillow==13.0.0' tools/build-requirements.txt && grep -Fq 'pillow==13.0.0 ' tools/build.lock; then
             python - <<'PYTHON'
           from pathlib import Path
           for folder in ('runnerkit', 'tools', 'tests'):
@@ -38,4 +38,5 @@ jobs:
           PYTHON
             exceptions+=(--ignore-vuln CVE-2026-137940)
           fi
-          python -m pip_audit --strict "${exceptions[@]}" -r "$RUNNER_TEMP/runtime.txt" -r tools/build-requirements.txt
+          python -m pip_audit --strict "${exceptions[@]}" -r "$RUNNER_TEMP/runtime.txt"
+          python -m pip_audit --strict "${exceptions[@]}" --require-hashes -r tools/build.lock

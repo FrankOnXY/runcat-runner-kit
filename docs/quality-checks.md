@@ -49,7 +49,7 @@ Use a clean checkout at the commit you want to verify. In a fresh CPython 3.12 v
 
 ```sh
 set -eu
-python -m pip install --only-binary :all: -r tools/build-requirements.txt
+python -m pip install --require-hashes --only-binary :all: -r tools/build.lock
 python -m pip install --no-build-isolation --no-deps .
 commit="$(git rev-parse HEAD)"
 export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
