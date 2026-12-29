@@ -46,7 +46,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 ## 比较两版跑者
 
-请使用 0.7.0 或更高版本。用上一步生成的 ZIP 与原始样例对比。
+该命令需要 0.7.0 或更高版本。如果发行页仍显示旧版，可按[源码安装指南](CONTRIBUTING.md#set-up-a-checkout)在新环境中试用。用上一步生成的 ZIP 与原始样例对比。
 
 ```sh
 runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change

@@ -50,7 +50,7 @@ Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/e
 
 ## Compare revisions
 
-Use Runner Kit 0.7.0 or later. Compare the quick-start output with the original sample.
+This command requires Runner Kit 0.7.0 or later. If the release page still lists an older version, follow the [checkout instructions](CONTRIBUTING.md#set-up-a-checkout) in a fresh environment. Compare the quick-start output with the original sample.
 
 ```sh
 runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
