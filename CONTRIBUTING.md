@@ -21,6 +21,14 @@ python tools/build_site.py dist/site
 
 Try the bundled sample with `runnerkit check examples/lens-monk-run.zip`. Use temporary directories in tests. Keep expected frame order, timing, metadata and generated file names explicit. Changes to the CLI should cover both the output and the exit status.
 
+## Coding conventions
+
+Follow [PEP 8](https://peps.python.org/pep-0008/) for naming and indentation. Use four spaces, snake_case functions and CapWords classes. Keep filesystem work in the archive and delivery layers. Keep presentation and process exit codes in the CLI. Use `pathlib.Path` and explicit text encodings. Target Python 3.10 syntax.
+
+Run `python -m ruff check runnerkit tests tools`. The [Ruff configuration](pyproject.toml) selects import, syntax, warning, bugbear, security and modernization checks. Reviewers check naming, API boundaries and useful diagnostics separately.
+
+Use [EditorConfig](.editorconfig) for file defaults. Run `python3 tools/check_docs.py` to check local documentation links.
+
 ## Tests for changes
 
 Every major feature must include automated tests in the same pull request. Cover the normal workflow and a meaningful failure or boundary case. For example, a delivery test can verify a transferred runner and reject a mismatched report. See [the delivery tests](tests/test_creator_workflow.py). For a bug fix, add a regression test when practical and explain what failed before the fix.

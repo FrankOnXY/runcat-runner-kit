@@ -9,6 +9,7 @@ import sys
 from .analysis import measure
 from .archive import Runner, from_frames, new_output, pack, preview, rename_runner, write_directory
 from .batch import batch_report, duplicate_slugs, load_runner, print_summary
+from .comparison import compare, comparison_text
 from .delivery import check_delivery, report_bytes, write_delivery
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
@@ -58,6 +59,12 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
     analyze.add_argument("source", type=Path)
     analyze.add_argument("--preview", type=Path, help="Add verified preview frame and loop durations.")
+
+    comparison = commands.add_parser("compare", help="Compare runner metadata and decoded frames.")
+    comparison.add_argument("before", type=Path, help="Original runner directory or ZIP.")
+    comparison.add_argument("after", type=Path, help="Revised runner directory or ZIP.")
+    comparison.add_argument("--json", action="store_true", help="Write a versioned JSON comparison.")
+    comparison.add_argument("--fail-on-change", action="store_true", help="Exit with status 3 if the runners differ.")
 
     batch = commands.add_parser("batch-check", help="Validate every runner in a list of paths.")
     batch.add_argument("sources", nargs="+", type=Path)
@@ -122,6 +129,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "compare":
+            result = compare(args.before, args.after)
+            print(json.dumps(result, indent=2, sort_keys=True) if args.json else comparison_text(result))
+            return 3 if args.fail_on_change and result["changed"] else 0
         if args.command == "batch-check":
             rows = batch_report(args.sources, gallery=args.gallery)
             duplicates = duplicate_slugs(rows)

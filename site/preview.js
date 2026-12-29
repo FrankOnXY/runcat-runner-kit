@@ -4,27 +4,44 @@ const playButton = document.querySelector("[data-play]");
 const themeButton = document.querySelector("[data-theme]");
 const sizeButton = document.querySelector("[data-size]");
 const speed = document.querySelector("[data-speed]");
+const scrubber = document.querySelector("[data-frame]");
+const counter = document.querySelector("[data-position]");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const frames = 24;
 const frameDuration = 32;
 
 let playing = false;
 let time = 0;
-let last = 0;
+let last = null;
+let displayed = -1;
 let animation = 0;
+
+function renderFrame() {
+  const index = Math.floor(time / frameDuration) % frames;
+  if (index === displayed) return;
+  displayed = index;
+  sprite.style.backgroundPositionX = (index * 100 / (frames - 1)) + "%";
+  scrubber.value = String(index + 1);
+  counter.textContent = scrubber.value.padStart(2, "0") + " / " + frames;
+}
+
+function seek(index) {
+  setPlaying(false);
+  time = ((index + frames) % frames) * frameDuration;
+  renderFrame();
+}
 
 function draw(now) {
   if (!playing) return;
-  time += (last ? now - last : 0) * Number(speed.value);
+  time = (time + (now - (last ?? now)) * Number(speed.value)) % (frames * frameDuration);
   last = now;
-  const index = Math.floor(time / frameDuration) % frames;
-  sprite.style.backgroundPositionX = (index * 100 / (frames - 1)) + "%";
+  renderFrame();
   animation = requestAnimationFrame(draw);
 }
 
 function setPlaying(next) {
   playing = next;
-  last = 0;
+  last = null;
   cancelAnimationFrame(animation);
   if (next) animation = requestAnimationFrame(draw);
   playButton.textContent = next ? playButton.dataset.pauseLabel : playButton.dataset.playLabel;
@@ -44,6 +61,8 @@ function setNativeSize(next) {
 }
 
 sprite.dataset.ready = "";
+document.querySelector(".timeline").hidden = false;
+renderFrame();
 setNativeSize(false);
 setDark(false);
 setPlaying(!reducedMotion.matches);
@@ -51,4 +70,12 @@ setPlaying(!reducedMotion.matches);
 playButton.addEventListener("click", () => setPlaying(!playing));
 sizeButton.addEventListener("click", () => setNativeSize(!stage.hasAttribute("data-native")));
 themeButton.addEventListener("click", () => setDark(!stage.hasAttribute("data-dark")));
-reducedMotion.addEventListener("change", (event) => setPlaying(!event.matches));
+scrubber.addEventListener("input", () => seek(Number(scrubber.value) - 1));
+scrubber.addEventListener("focus", () => setPlaying(false));
+for (const button of document.querySelectorAll("[data-step]")) {
+  button.addEventListener("click", () => seek(displayed + Number(button.dataset.step)));
+}
+reducedMotion.addEventListener("change", (event) => {
+  if (event.matches) setPlaying(false);
+});
+document.addEventListener("visibilitychange", () => { last = null; });

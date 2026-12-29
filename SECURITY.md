@@ -12,4 +12,4 @@ We aim to acknowledge private reports within 14 days. Maintainers review the imp
 
 Use the [latest release](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) for fixes. When a fix becomes public, check [security advisories](https://github.com/FrankOnXY/runcat-runner-kit/security/advisories) and the [release notes](CHANGELOG.md) for affected versions, mitigations and upgrade instructions.
 
-See [security design](docs/security-design.md) for the local data model and release checks. For ordinary bugs, use [GitHub Issues](https://github.com/FrankOnXY/runcat-runner-kit/issues).
+The [assurance case](docs/assurance.md) links security requirements to tests and limitations. See [security design](docs/security-design.md) for the local data model and release checks. For ordinary bugs, use [GitHub Issues](https://github.com/FrankOnXY/runcat-runner-kit/issues).

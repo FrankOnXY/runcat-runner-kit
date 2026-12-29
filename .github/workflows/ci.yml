@@ -125,6 +125,12 @@ jobs:
           "$cli" rename "$sample" example-runner
           "$cli" pack example-runner renamed.zip
           "$cli" check renamed.zip
+          "$cli" compare "$sample" rebuilt.zip --json --fail-on-change > round-trip.json
+          python -c 'import json; r=json.load(open("round-trip.json")); assert r["schema_version"] == 1 and r["changed"] is False and r["summary"]["unchanged"] == 24'
+          status=0
+          "$cli" compare lens-monk-run renamed.zip --json --fail-on-change > changed.json || status=$?
+          test "$status" -eq 3
+          python -c 'import json; r=json.load(open("changed.json")); assert r["changed"] is True and "slug" in r["metadata_changes"]'
           "$cli" deliver "$sample" delivery --duration 32 > runner-delivery.json
           "$cli" check-delivery delivery > verified-delivery.json
           cmp runner-delivery.json verified-delivery.json

@@ -3,6 +3,7 @@
 # RunCat Runner Kit
 
 [![CI](https://github.com/FrankOnXY/runcat-runner-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankOnXY/runcat-runner-kit/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19007/badge)](https://www.bestpractices.dev/en/projects/19007/passing)
 [![Latest release](https://img.shields.io/github/v/release/FrankOnXY/runcat-runner-kit)](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)](https://www.python.org/)
 [![MIT license](https://img.shields.io/github/license/FrankOnXY/runcat-runner-kit)](LICENSE)
@@ -10,6 +11,8 @@
 [Project site](https://frankonxy.github.io/runcat-runner-kit/en.html) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases) · [Issue tracker](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Release notes](CHANGELOG.md) · [Quality checks](docs/quality-checks.md)
+
+[Architecture](docs/architecture.md) · [Security evidence](docs/assurance.md) · [Upgrade guide](docs/upgrade.md) · [Maintenance](docs/maintenance.md) · [Roadmap](docs/roadmap.md)
 
 RunCat Runner Kit is an independent command-line utility for preparing custom runners for RunCat Neo. It validates runner metadata and animation frames, creates an importable ZIP, and renders a looping APNG preview. It can also unpack an existing runner for editing, preflight a Gallery submission and verify a complete release download. All commands process files locally.
 
@@ -42,6 +45,16 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
 
 Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
+
+## Compare revisions (development version)
+
+Install from the current checkout for this command. The 0.6.0 wheel predates it. Compare the quick-start output with the original sample.
+
+```sh
+runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
+```
+
+A round trip should exit with 0. A change to the slug, metadata or decoded frames returns 3 with this flag. Use the [JSON report](docs/compare.md) to locate the affected frames.
 
 ## Commands
 

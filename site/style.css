@@ -71,3 +71,13 @@ video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #282
 .facts div { padding: 14px 18px; background: var(--tile); }
 .facts dt { font-size: .91rem; color: var(--subdued); }
 .facts dd { margin: 4px 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.skip { position: absolute; top: 8px; left: 12px; padding: 8px 14px; background: white; color: #142f38; z-index: 2; }
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; padding: 0; }
+
+.timeline:not([hidden]) { display: flex; align-items: center; gap: 12px; padding: 14px 20px 0; }
+.timeline button { cursor: pointer; width: 34px; height: 34px; border: 1px solid var(--edge); border-radius: 50%; background: var(--tile); color: var(--accent); font-size: 1.35rem; }
+.timeline button:hover { color: var(--tile); background: var(--accent); }
+.timeline input { accent-color: var(--accent); margin: 0; min-width: 0; flex: 1; cursor: pointer; }
+.timeline input:focus-visible { outline: 3px solid #1669b5; outline-offset: 4px; }
+.timeline span { color: var(--subdued); font: .84rem ui-monospace, monospace; white-space: nowrap; }

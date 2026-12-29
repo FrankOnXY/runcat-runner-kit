@@ -11,6 +11,7 @@
   <script src="preview.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">跳至正文</a>
   <header class="site-header shell">
     <a class="wordmark" href="./"><img src="assets/icon.png" width="34" height="34" alt="">RunCat Runner Kit</a>
     <nav aria-label="站点导航">
@@ -20,7 +21,7 @@
       <a href="en.html" lang="en">English</a>
     </nav>
   </header>
-  <main class="shell">
+  <main class="shell" id="main" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div class="hero-copy">
         <h1 id="title">制作你的<br>菜单栏跑者</h1>
@@ -37,6 +38,12 @@
         </div>
         <div class="stage" data-stage>
           <div class="sprite" data-sprite role="img" aria-label="戴深色眼镜、穿橙色袍子的镜僧跑者"></div>
+        </div>
+        <div class="timeline" hidden>
+          <button type="button" data-step="-1" aria-label="上一帧" title="上一帧">‹</button>
+          <input type="range" min="1" max="24" value="1" step="1" aria-label="当前帧" data-frame>
+          <span aria-hidden="true" data-position>01 / 24</span>
+          <button type="button" data-step="1" aria-label="下一帧" title="下一帧">›</button>
         </div>
         <div class="demo-controls">
           <button type="button" data-play data-pause-label="暂停" data-play-label="播放">暂停</button>
@@ -127,6 +134,8 @@ runnerkit check-delivery delivery</code></pre>
     <a href="https://github.com/FrankOnXY/runcat-runner-kit/blob/main/CONTRIBUTING.md">参与贡献</a>
     <a href="https://github.com/FrankOnXY/runcat-runner-kit/blob/main/SECURITY.md">安全报告</a>
     <a href="https://github.com/FrankOnXY/runcat-runner-kit/blob/main/CHANGELOG.md">版本变更</a>
+    <a href="https://github.com/FrankOnXY/runcat-runner-kit/blob/main/docs/upgrade.md">升级指南</a>
+    <a href="https://www.bestpractices.dev/en/projects/19007/passing">OpenSSF Best Practices</a>
   </footer>
 </body>
 </html>

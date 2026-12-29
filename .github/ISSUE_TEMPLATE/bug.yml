@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible problem with the CLI.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. [Report security concerns privately](https://github.com/FrankOnXY/runcat-runner-kit/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: CLI, Python, Pillow and operating system versions
+      description: Include the commit if testing from source.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal command and use the bundled sample if possible. Remove private paths and artwork.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Actual result
+      description: Remove personal details from diagnostics.
+    validations:
+      required: true

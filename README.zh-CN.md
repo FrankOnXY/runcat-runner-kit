@@ -2,9 +2,13 @@
 
 # RunCat Runner Kit
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19007/badge)](https://www.bestpractices.dev/en/projects/19007/passing)
+
 [项目官网](https://frankonxy.github.io/runcat-runner-kit/) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) · [问题反馈](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
 [参与贡献](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · [版本变更](CHANGELOG.md) · [质量检查](docs/quality-checks.md)
+
+[架构](docs/architecture.md) · [安全设计与验证](docs/assurance.md) · [升级指南](docs/upgrade.md) · [维护流程](docs/maintenance.md) · [路线图](docs/roadmap.md)
 
 RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行工具。它校验跑者元数据和动画帧，生成可导入的 ZIP，并输出循环播放的 APNG 预览。它也支持解包编辑、投稿预检和发行构件完整性验证。文件处理在本地完成。
 
@@ -37,6 +41,16 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 样例已用 RunCat Neo 1.3.0 的原生导入代码验证。在应用中选择 **设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入**，打开生成的文件。
 
 [39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
+
+## 比较两版跑者（开发版）
+
+此命令需要从当前源码安装，0.6.0 的 wheel 尚未包含它。用上一步生成的 ZIP 与原始样例对比。
+
+```sh
+runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
+```
+
+重新打包后应返回 0。若元数据、标识或解码后的画面发生变化，返回 3。使用 [JSON 报告](docs/compare.md) 定位变化的帧。
 
 ## 命令和格式
 

@@ -36,3 +36,7 @@ The report lists uncovered lines and branch destinations. Inspect those paths wh
 ## Release verification
 
 CI builds the wheel and release library only after static analysis, the test matrix and macOS frame checks succeed. The [release workflow](../.github/workflows/release.yml) requires a successful push run on `main` for the tagged commit. It rechecks the artifact inventory before publication. The coverage upload to Codecov is optional. The local coverage checks in CI remain mandatory.
+
+## Installed comparison check
+
+The wheel job exercises a round trip and a renamed sample outside the checkout. It checks the JSON schema version, the count of 24 unchanged frames and the exit status for an intentional difference. See [comparison examples](compare.md). Run `python tools/check_docs.py` to check local documentation links.

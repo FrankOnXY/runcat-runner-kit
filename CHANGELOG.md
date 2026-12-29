@@ -5,6 +5,10 @@ To update the CLI, install the desired wheel in the same Python environment.
 For RunCat Neo, use the runner import ZIP. The Gallery archive contains extra
 files for submission.
 
+## Unreleased
+
+[Compare two runner revisions](docs/compare.md) from directories or ZIP files. The report distinguishes metadata edits and frame changes from differences in PNG encoding. Use `--fail-on-change` for automated comparisons. Existing runners and delivery reports need no migration.
+
 ## [0.6.0](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0) · Share a verified runner
 
 `runnerkit deliver` creates the import ZIP, Gallery directory and a report from
