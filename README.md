@@ -3,24 +3,29 @@
 # RunCat Runner Kit
 
 [![CI](https://github.com/FrankOnXY/runcat-runner-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankOnXY/runcat-runner-kit/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19007/badge)](https://www.bestpractices.dev/en/projects/19007/passing)
 [![Latest release](https://img.shields.io/github/v/release/FrankOnXY/runcat-runner-kit)](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)](https://www.python.org/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](https://www.python.org/)
 [![MIT license](https://img.shields.io/github/license/FrankOnXY/runcat-runner-kit)](LICENSE)
 
 [Project site](https://frankonxy.github.io/runcat-runner-kit/en.html) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases) · [Issue tracker](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Release notes](CHANGELOG.md) · [Quality checks](docs/quality-checks.md)
 
+[Architecture](docs/architecture.md) · [Security evidence](docs/assurance.md) · [Upgrade guide](docs/upgrade.md) · [Maintenance](docs/maintenance.md) · [Roadmap](docs/roadmap.md)
+
+[Governance](GOVERNANCE.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Verify release signatures](docs/signatures.md)
+
 RunCat Runner Kit is an independent command-line utility for preparing custom runners for RunCat Neo. It validates runner metadata and animation frames, creates an importable ZIP, and renders a looping APNG preview. It can also unpack an existing runner for editing, preflight a Gallery submission and verify a complete release download. All commands process files locally.
 
 ## Install
 
-Python 3.10 or later is required. Download the wheel from the [latest GitHub release](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest), then install it in a virtual environment.
+Runner Kit 0.7.0 requires Python 3.11 or later. The installer adds Pillow 13. If you use Python 3.10, [create a new environment](docs/upgrade.md#move-from-python-310) before upgrading. Download the wheel from the [latest GitHub release](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest), then install it in a virtual environment.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.6.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.7.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -41,7 +46,17 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In RunCat Neo, open **Settings → Runner → Add Custom Runner → Import from ZIP** and select the archive.
 
-Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
+Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.7.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
+
+## Compare revisions
+
+This command requires Runner Kit 0.7.0 or later. If the release page still lists an older version, follow the [checkout instructions](CONTRIBUTING.md#set-up-a-checkout) in a fresh environment. Compare the quick-start output with the original sample.
+
+```sh
+runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
+```
+
+A round trip should exit with 0. A change to the slug, metadata or decoded frames returns 3 with this flag. Use the [JSON report](docs/compare.md) to locate the affected frames.
 
 ## Commands
 
@@ -92,7 +107,7 @@ For a Gallery submission, follow the [Runner Gallery contribution guide](https:/
 
 ## Development and releases
 
-Run `python -m unittest discover -s tests -v` after installing the package. GitHub Actions tests Python 3.10, 3.12 and 3.14 on Ubuntu and Python 3.12 on Windows. It decodes the sample with macOS ImageIO and exercises the installed wheel. A version tag publishes the verified artifacts from successful main-branch CI for the tagged commit.
+Run `python -m unittest discover -s tests -v` after installing the package. GitHub Actions tests Python 3.11, 3.12 and 3.14 on Ubuntu and Python 3.12 on Windows. It decodes the sample with macOS ImageIO and exercises the installed wheel. A version tag publishes the verified artifacts from successful main-branch CI for the tagged commit.
 
 See the [0.4 iteration record](docs/iterations-v0.4.md), [runner quality checks](docs/runner-quality.md) and [maintainer guide](docs/maintainer-guide.md).
 

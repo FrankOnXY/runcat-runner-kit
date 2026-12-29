@@ -21,6 +21,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install .
+      - name: Check documentation links offline
+        run: |
+          python -m unittest discover -s tools -p test_check_docs.py -v
+          python tools/check_docs.py
       - run: python tools/build_site.py dist/site
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'

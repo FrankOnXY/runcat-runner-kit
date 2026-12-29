@@ -1,0 +1,8 @@
+# Release builder on CPython 3.12. Runtime requirements remain in pyproject.toml.
+build==1.6.1
+packaging==26.4
+Pillow==13.0.0
+pyproject_hooks==1.3.3
+setuptools==84.2.1
+twine==7.0.0
+wheel==0.48.0

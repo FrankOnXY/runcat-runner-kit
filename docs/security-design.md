@@ -11,6 +11,8 @@ The CLI processes local metadata, images and archives. A valid runner may still 
 
 ## Distribution and trust
 
+Starting with 0.7.0, [verify each signature](signatures.md) against the expected repository, workflow, tag and commit before installing a release. The automated source snapshots on the release page are outside the set of signed project assets.
+
 [Release verification](../runnerkit/release.py) uses Python's standard `hashlib.sha256` to compare artifact bytes with public digests. The check is reproducible with open-source tools. The format and verification procedure are public. A checksum detects inconsistent bytes but cannot authenticate a publisher if an attacker replaces both the download and the checksum.
 
 Use the HTTPS [release page](https://github.com/FrankOnXY/runcat-runner-kit/releases) for the manifest, checksums and assets. Never trust a checksum retrieved over plain HTTP. Confirm the expected tag and commit separately. [Publication](../.github/workflows/release.yml) checks the tag version and a successful main-branch CI run for that commit. Only the publishing job needs release write access.

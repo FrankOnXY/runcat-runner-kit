@@ -1,0 +1,43 @@
+name: Dependency review
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check runtime and build packages against published advisories
+        run: |
+          python -m pip install --only-binary :all: pip-audit==2.10.1
+          python -c 'import tomllib; print(*tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"], sep="\n")' > "$RUNNER_TEMP/runtime.txt"
+          # See docs/maintenance.md for the limited Pillow 13.0.0 exception.
+          exceptions=()
+          if grep -Fxq 'Pillow==13.0.0' tools/build-requirements.txt && grep -Fq 'pillow==13.0.0 ' tools/build.lock; then
+            python - <<'PYTHON'
+          from pathlib import Path
+          for folder in ('runnerkit', 'tools', 'tests'):
+              for path in Path(folder).rglob('*.py'):
+                  if 'imagemath' in path.read_text(encoding='utf-8').lower():
+                      raise SystemExit(f'Reassess CVE-2026-137940 for {path}')
+          PYTHON
+            exceptions+=(--ignore-vuln CVE-2026-137940)
+          fi
+          python -m pip_audit --strict "${exceptions[@]}" -r "$RUNNER_TEMP/runtime.txt"
+          # Read every applicable lock entry, including preinstalled build tools.
+          python -m pip_audit --strict "${exceptions[@]}" --disable-pip --require-hashes -r tools/build.lock

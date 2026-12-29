@@ -2,20 +2,26 @@
 
 # RunCat Runner Kit
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19007/badge)](https://www.bestpractices.dev/en/projects/19007/passing)
+
 [项目官网](https://frankonxy.github.io/runcat-runner-kit/) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) · [问题反馈](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
 [参与贡献](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · [版本变更](CHANGELOG.md) · [质量检查](docs/quality-checks.md)
+
+[架构](docs/architecture.md) · [安全设计与验证](docs/assurance.md) · [升级指南](docs/upgrade.md) · [维护流程](docs/maintenance.md) · [路线图](docs/roadmap.md)
+
+[项目治理](GOVERNANCE.md) · [行为准则](CODE_OF_CONDUCT.md) · [核验发布签名](docs/signatures.md)
 
 RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行工具。它校验跑者元数据和动画帧，生成可导入的 ZIP，并输出循环播放的 APNG 预览。它也支持解包编辑、投稿预检和发行构件完整性验证。文件处理在本地完成。
 
 ## 安装
 
-使用 Python 3.10 或更新版本。从 [GitHub Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) 下载 wheel，建议安装到虚拟环境。
+Runner Kit 0.7.0 需要 Python 3.11 或更新版本，安装时会自动安装 Pillow 13。仍在使用 Python 3.10 的用户请先[创建新环境](docs/upgrade.md#move-from-python-310)。从 [GitHub Releases](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) 下载 wheel，建议安装到虚拟环境。
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ./runcat_runner_kit-0.6.0-py3-none-any.whl
+python -m pip install ./runcat_runner_kit-0.7.0-py3-none-any.whl
 runnerkit --help
 ```
 
@@ -36,7 +42,17 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 样例已用 RunCat Neo 1.3.0 的原生导入代码验证。在应用中选择 **设置 → 跑者 → 添加自定义跑者 → 从 ZIP 导入**，打开生成的文件。
 
-[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.6.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
+[39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.7.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
+
+## 比较两版跑者
+
+该命令需要 0.7.0 或更高版本。如果发行页仍显示旧版，可按[源码安装指南](CONTRIBUTING.md#set-up-a-checkout)在新环境中试用。用上一步生成的 ZIP 与原始样例对比。
+
+```sh
+runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
+```
+
+重新打包后应返回 0。若元数据、标识或解码后的画面发生变化，返回 3。使用 [JSON 报告](docs/compare.md) 定位变化的帧。
 
 ## 命令和格式
 
@@ -68,7 +84,7 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 ## 开发与发布
 
-安装包后运行 `python -m unittest discover -s tests -v`。GitHub Actions 在 Ubuntu 上运行 Python 3.10、3.12、3.14 测试，在 Windows 上运行 Python 3.12 测试，并用 macOS ImageIO 解码样例。推送版本标签后，发布流程使用该提交在 main 分支通过 CI 的同一组构件。
+安装包后运行 `python -m unittest discover -s tests -v`。GitHub Actions 在 Ubuntu 上运行 Python 3.11、3.12、3.14 测试，在 Windows 上运行 Python 3.12 测试，并用 macOS ImageIO 解码样例。推送版本标签后，发布流程使用该提交在 main 分支通过 CI 的同一组构件。
 
 参见 [0.4 迭代记录](docs/iterations-v0.4.md)、[跑者验收标准](docs/runner-quality.md)和[维护者指南](docs/maintainer-guide.md)。
 
