@@ -54,6 +54,35 @@ class CliWorkflowTests(unittest.TestCase):
         self.cli("extract", SAMPLE, self.output, status=1)
         self.assertEqual(note.read_text(encoding="utf-8"), "keep")
 
+    def test_batch_table_keeps_errors_and_names_duplicate_inputs(self):
+        missing = self.root / "missing.zip"
+        table, _ = self.cli("batch-check", SAMPLE, missing, SAMPLE, "--format", "table", status=1)
+        rows = table.splitlines()
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(rows[0].startswith("OK"))
+        self.assertIn("24 frames", rows[0])
+        self.assertTrue(rows[1].startswith("FAILED"))
+        self.assertIn(str(missing), rows[1])
+        self.assertEqual(rows[0], rows[2])
+        self.assertEqual(rows[3], "Duplicate runner names: lens-monk-run")
+        single, _ = self.cli("batch-check", SAMPLE, "--format", "table")
+        self.assertEqual(single.splitlines(), rows[:1])
+
+    def test_pack_and_extract_reject_reversed_inputs(self):
+        _, error = self.cli("pack", SAMPLE, self.output, status=1)
+        self.assertIn("pass the Gallery runner directory", error)
+        _, error = self.cli("extract", self.root, self.output, status=1)
+        self.assertIn("pass an import ZIP", error)
+        self.assertFalse(self.output.exists())
+
+    def test_preview_command_creates_the_timing_used_by_check(self):
+        output = self.root / "new-preview.png"
+        self.cli("preview", SAMPLE, output, "--duration", 45)
+        report, _ = self.cli("check", SAMPLE, "--preview", output, "--json")
+        self.assertEqual(json.loads(report)["preview"], {"frame_ms": 45, "cycle_ms": 1080})
+        untimed, _ = self.cli("analyze", SAMPLE)
+        self.assertNotIn("timing", json.loads(untimed))
+
     def test_bad_zip_creates_no_output(self):
         bad = self.root / "incomplete.zip"
         bad.write_bytes(b"not a zip")

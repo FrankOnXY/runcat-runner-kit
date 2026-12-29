@@ -6,7 +6,9 @@ from zipfile import ZipFile
 
 from PIL import Image, ImageSequence
 
-from runnerkit.archive import from_directory, from_zip, pack, preview
+from runnerkit.analysis import measure
+from runnerkit.archive import from_directory, from_frames, from_zip, pack, preview
+from runnerkit.gallery import verify_preview
 from runnerkit.metadata import LANGUAGES, RunnerError
 
 
@@ -35,6 +37,67 @@ class RunnerKitTests(unittest.TestCase):
         imported = from_zip(output)
         self.assertEqual(imported.names, [f"test-runner-frame-{i}.png" for i in range(12)])
         self.assertEqual(imported.frames, runner.frames)
+
+    def test_round_trip_at_format_limits_keeps_holds_and_timing(self):
+        source = self.root / "still.png"
+        for count, width, duration in [(2, 10, 20), (30, 100, 1000)]:
+            with self.subTest(count=count, width=width, duration=duration):
+                Image.new("RGBA", (width, 36)).save(source)
+                runner = from_frames("still", self.runner / "metadata.json", [source] * count)
+                archive = self.root / f"still-{count}.zip"
+                animation = self.root / f"still-{count}.png"
+                pack(runner, archive)
+                imported = from_zip(archive)
+                self.assertEqual(imported.frames, runner.frames)
+                self.assertEqual(len(imported.images), count)
+                self.assertIsNone(measure(imported)["visible_bounds"])
+                preview(imported, animation, duration)
+                self.assertEqual(verify_preview(imported, animation), duration)
+
+    def test_assembly_explains_missing_or_invalid_inputs(self):
+        metadata = self.runner / "metadata.json"
+        frame = self.frames / "test-runner-frame-0.png"
+        missing = self.root / "missing"
+        for path, frames, message in [
+            (metadata, [frame], "between 2 and 30"),
+            (metadata, [frame] * 31, "between 2 and 30"),
+            (missing, [frame, frame], "regular metadata"),
+            (metadata, [frame, missing], "regular PNG"),
+        ]:
+            with self.subTest(message=message, count=len(frames)), self.assertRaisesRegex(RunnerError, message):
+                from_frames("example", path, frames)
+
+    def test_directory_rejects_different_widths_and_invalid_frame_names(self):
+        image = self.frames / "test-runner-frame-2.png"
+        Image.new("RGBA", (25, 36)).save(image)
+        with self.assertRaisesRegex(RunnerError, "same dimensions"):
+            from_directory(self.runner)
+        image.rename(self.frames / "frame-2.png")
+        with self.assertRaisesRegex(RunnerError, "Invalid frame filename"):
+            from_directory(self.runner)
+
+    def test_directory_rejects_excess_frames_and_incomplete_layouts(self):
+        for index in range(12, 31):
+            (self.frames / f"test-runner-frame-{index}.png").touch()
+        with self.assertRaisesRegex(RunnerError, "at most 30"):
+            from_directory(self.runner)
+        self.frames.rename(self.runner / "original-frames")
+        with self.assertRaisesRegex(RunnerError, "regular frames"):
+            from_directory(self.runner)
+        self.frames.mkdir()
+        with self.assertRaisesRegex(RunnerError, "between 2 and 30"):
+            from_directory(self.runner)
+
+    def test_import_requires_metadata_and_two_or_more_frames(self):
+        archive = self.root / "runner.zip"
+        with ZipFile(archive, "w") as output:
+            output.writestr("frames/example-frame-0.png", (self.frames / "test-runner-frame-0.png").read_bytes())
+        with self.assertRaisesRegex(RunnerError, "include metadata"):
+            from_zip(archive)
+        with ZipFile(archive, "a") as output:
+            output.writestr("metadata.json", (self.runner / "metadata.json").read_bytes())
+        with self.assertRaisesRegex(RunnerError, "2–30 frames"):
+            from_zip(archive)
 
     def test_pack_refuses_overwrite(self):
         output = self.root / "already.zip"

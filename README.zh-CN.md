@@ -4,6 +4,8 @@
 
 [项目官网](https://frankonxy.github.io/runcat-runner-kit/) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/latest) · [问题反馈](https://github.com/FrankOnXY/runcat-runner-kit/issues)
 
+[参与贡献](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · [版本变更](CHANGELOG.md) · [质量检查](docs/quality-checks.md)
+
 RunCat Runner Kit 是用于准备 RunCat Neo 自定义跑者的独立命令行工具。它校验跑者元数据和动画帧，生成可导入的 ZIP，并输出循环播放的 APNG 预览。它也支持解包编辑、投稿预检和发行构件完整性验证。文件处理在本地完成。
 
 ## 安装

@@ -18,7 +18,8 @@ FFMPEG = ("ffmpeg", "-hide_banner", "-loglevel", "error", "-y")
 
 
 def command_output(arguments: list[str], directory: Path) -> list[str]:
-    result = subprocess.run(
+    # Only the fixed CLI invocations in main() are used, with no shell.
+    result = subprocess.run(  # noqa: S603
         [sys.executable, "-m", "runnerkit.cli", *arguments],
         cwd=directory,
         text=True,
@@ -26,6 +27,11 @@ def command_output(arguments: list[str], directory: Path) -> list[str]:
         capture_output=True,
     )
     return ["$ runnerkit " + shlex.join(arguments), *result.stdout.splitlines()]
+
+
+def run_ffmpeg(*args: str) -> None:
+    # Use the local ffmpeg with a fixed argument layout and no shell.
+    subprocess.run([*FFMPEG, *args], check=True)  # noqa: S603
 
 
 def panel(
@@ -107,17 +113,16 @@ def main() -> None:
             if animated:
                 flags += ["-loop", "1", "-framerate", "125/4", "-i", str(work / "frame-%02d.png"),
                           "-filter_complex", "[1:v]scale=216:216:flags=neighbor[s];[0:v][s]overlay=949:332"]
-            subprocess.run([*FFMPEG, *flags, "-t", str(duration), "-r", "30", "-an",
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-                            "-pix_fmt", "yuv420p", str(clip)], check=True)
+            run_ffmpeg(*flags, "-t", str(duration), "-r", "30", "-an",
+                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+                       "-pix_fmt", "yuv420p", str(clip))
             manifest.append(f"file {clip.name}")
         cuts = work / "cuts.txt"
         cuts.write_text("\n".join(manifest) + "\n", encoding="utf-8")
         video = output / "tutorial.mp4"
-        subprocess.run([*FFMPEG, "-f", "concat", "-safe", "0", "-i", str(cuts), "-c", "copy",
-                        "-movflags", "+faststart", str(video)], check=True)
-        subprocess.run([*FFMPEG, "-ss", "0.5", "-i", str(video), "-frames:v", "1",
-                        str(output / "tutorial-poster.jpg")], check=True)
+        run_ffmpeg("-f", "concat", "-safe", "0", "-i", str(cuts), "-c", "copy",
+                   "-movflags", "+faststart", str(video))
+        run_ffmpeg("-ss", "0.5", "-i", str(video), "-frames:v", "1", str(output / "tutorial-poster.jpg"))
 
 
 if __name__ == "__main__":

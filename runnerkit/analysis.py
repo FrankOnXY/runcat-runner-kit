@@ -10,7 +10,7 @@ def measure(runner: Runner) -> dict:
     alphas = [frame.getchannel("A") for frame in images]
     width, height = images[0].size
     transitions = []
-    for left, right in zip(alphas, alphas[1:] + alphas[:1]):
+    for left, right in zip(alphas, alphas[1:] + alphas[:1], strict=True):
         delta = ImageChops.difference(left, right).histogram()
         activity = sum(value * count for value, count in enumerate(delta))
         transitions.append(round(activity * 100 / (255 * width * height), 2))
