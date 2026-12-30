@@ -260,6 +260,53 @@ class DocumentationLinks(unittest.TestCase):
             ],
         )
 
+    def test_reference_labels_preserve_escaped_brackets_and_line_breaks(self):
+        self.readme.write_text(
+            "# [Setup][foo\\[bar]\n[foo\\[bar]: README.md\n[ok](#setup)\n"
+            "# [Guide][foo\\] bar]\n[foo\\]\n bar]: README.md\n[ok](#guide)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), [])
+
+    def test_only_a_valid_link_can_hide_a_title(self):
+        self.readme.write_text(
+            '[not a link](README.md "[real](missing.md)" extra)\n'
+            '[valid](README.md "[ignored](absent.md)"  )\n'
+            '[ref]: README.md "[also real](other.md)" extra\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:1: missing file or directory: missing.md",
+                "README.md:3: missing file or directory: other.md",
+            ],
+        )
+
+    def test_link_text_in_an_active_code_span_does_not_hide_its_close(self):
+        self.readme.write_text(
+            '`[example](README.md "`") [real](missing.md) `more`\n'
+            '[one](README.md "`") `[hidden](ignored.md)` [two](README.md "`")\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root), ["README.md:1: missing file or directory: missing.md"]
+        )
+
+    def test_emphasis_in_a_reference_label_keeps_token_boundaries(self):
+        self.readme.write_text(
+            "# prefix[__Setup__][ref]\n[ref]: README.md\n[ok](#prefixsetup)\n"
+            "# [_Guide_][ref]suffix\n[ok](#guidesuffix)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), [])
+
+    def test_code_spans_cannot_cross_a_thematic_break(self):
+        self.readme.write_text("`\n- - -\n[real](missing.md)\n`\n", encoding="utf-8")
+        self.assertEqual(
+            check(self.root), ["README.md:3: missing file or directory: missing.md"]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

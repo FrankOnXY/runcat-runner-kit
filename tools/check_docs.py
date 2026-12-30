@@ -12,7 +12,15 @@ THEMATIC_BREAK = re.compile(r" {0,3}([-*_])(?: *\1){2,} *")
 HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+)")
 # An even run of preceding backslashes leaves the opening backtick unescaped.
 INLINE_CODE = re.compile(r"(?<![`\\])(?:\\\\)*(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
-LINK_START = re.compile(r"\]\(|^ {0,3}\[([^\[\]]+)\]:", re.MULTILINE)
+# Escaped brackets are literal label content. Unescaped ones delimit the label.
+LABEL_CHAR = r"(?:\\[^\n]|[^\[\]\\])"
+REFERENCE = re.compile(rf"\[({LABEL_CHAR}+)\]\[({LABEL_CHAR}*)\]")
+LINK_START = re.compile(rf"\]\(|^ {{0,3}}\[({LABEL_CHAR}+)\]:", re.MULTILINE)
+INLINE_TOKEN = re.compile(
+    rf"{INLINE_CODE.pattern}|{LINK_START.pattern}", re.DOTALL | re.MULTILINE
+)
+INLINE_END = re.compile(r"\s*\)")
+REFERENCE_END = re.compile(r"[ \t]*(?:\n|$)")
 LINK_TITLE = re.compile(
     r"""\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))"""
 )
@@ -54,15 +62,20 @@ def hide_link_titles(text: str) -> str:
     """Keep literal backticks inside link titles from opening code spans."""
     parts = []
     cursor = 0
-    for link in LINK_START.finditer(text):
-        if link.start() < cursor:
+    # The first opening delimiter wins. Skip a complete code span, or skip
+    # a valid link title before backticks inside it can start a code span.
+    position = 0
+    while token := INLINE_TOKEN.search(text, position):
+        position = token.end()
+        if token[1]:
             continue
-        _, end = destination(text, link.end())
+        _, end = destination(text, position)
         title = LINK_TITLE.match(text, end)
-        if title:
+        terminator = INLINE_END if token[0] == "](" else REFERENCE_END
+        if title and terminator.match(text, title.end()):
             parts.append(text[cursor:end])
             parts.append(" " + "\n" * title[0].count("\n"))
-            cursor = title.end()
+            cursor = position = title.end()
     return "".join(parts) + text[cursor:]
 
 
@@ -89,9 +102,10 @@ def heading_slug(title: str, references: set[str]) -> str:
     # Match the original reference key before stripping emphasis marks.
     def reference_title(match: re.Match) -> str:
         key = reference_key(match[2] or match[1])
-        return match[1] if key in references else match[0]
+        # Keep the brackets as emphasis boundaries until punctuation removal.
+        return f"[{match[1]}]" if key in references else match[0]
 
-    title = re.sub(r"\[([^]]+)\]\[([^]]*)\]", reference_title, hide_link_titles(title))
+    title = REFERENCE.sub(reference_title, hide_link_titles(title))
 
     # Only emphasis delimiters lose underscores. Preserve code and identifiers.
     parts = []
@@ -147,6 +161,9 @@ def scan(path: Path) -> tuple[set[str], list[tuple[int, str]]]:
             flush()
             indents.append(indents[-1] + item.end())
             line = line[item.end() :]
+        if THEMATIC_BREAK.fullmatch(line):
+            flush()
+            continue
         if line.startswith("    "):
             # A destination on the following line can be indented.
             previous = paragraph[-1].rstrip() if paragraph else ""
