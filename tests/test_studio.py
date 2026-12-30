@@ -130,6 +130,13 @@ class LoopStudioTests(unittest.TestCase):
                 self.assertFalse(self.output.exists())
         self.assertFalse(self.output.exists())
 
+    def test_recipe_cannot_choose_a_file_or_redirect_output(self):
+        self.recipe = json.dumps({**self.plan, "path": "unrequested.png"}).encode()
+        for command in (("studio", SAMPLE, self.page, "--resume"), ("apply-loop", SAMPLE, self.output)):
+            self.assertIn("exactly four fields", self.invoke(*command, status=1))
+        self.assertFalse(self.output.exists())
+        self.assertFalse(self.page.exists())
+
     def test_interactive_use_explains_input_redirection(self):
         err = StringIO()
         with patch("sys.stdin", None), redirect_stderr(err):

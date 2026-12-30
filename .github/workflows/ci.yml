@@ -152,10 +152,27 @@ jobs:
           plan["order"] = [12, 13, 13, 14]
           pathlib.Path("edit.json").write_text(json.dumps(plan), encoding="utf-8")
           PYTHON
+          "$cli" studio "$sample" resumed.html --resume < edit.json
+          test -s resumed.html
           "$cli" apply-loop "$sample" edited < edit.json > edited.json
           "$cli" check-delivery edited > checked.json
           cmp edited.json checked.json
           python -c 'import json; assert json.load(open("edited.json"))["cycle_ms"] == 128'
+          python - <<'PYTHON'
+          import json, pathlib
+          plan = json.loads(pathlib.Path("edit.json").read_text(encoding="utf-8"))
+          plan["path"] = "unrequested.png"
+          pathlib.Path("unexpected-field.json").write_text(json.dumps(plan), encoding="utf-8")
+          pathlib.Path("too-large.json").write_bytes(b" " * 4097)
+          PYTHON
+          for invalid in unexpected-field.json too-large.json; do
+            status=0
+            "$cli" apply-loop "$sample" rejected < "$invalid" > rejected.json 2> rejected.log || status=$?
+            test "$status" -eq 1
+            test ! -e rejected
+            test ! -s rejected.json
+            grep -Eq 'exactly four fields|exceeds 4 KiB' rejected.log
+          done
           "$cli" deliver "$sample" delivery --duration 32 > runner-delivery.json
           "$cli" check-delivery delivery > verified-delivery.json
           cmp runner-delivery.json verified-delivery.json
