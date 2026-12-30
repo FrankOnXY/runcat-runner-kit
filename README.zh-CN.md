@@ -54,6 +54,8 @@ runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
 
 重新打包后应返回 0。若元数据、标识或解码后的画面发生变化，返回 3。使用 [JSON 报告](docs/compare.md) 定位变化的帧。
 
+**源码预览功能**。从当前仓库安装后，在命令末尾加上 `--html review.html` 即可生成[离线对照页](docs/compare.md#review-frames-offline)。可以逐帧对照、播放差异、检查跨首尾的停顿。请在两个输入目录之外选择一个新文件。已发布的 0.7.0 安装包仅支持文本和 JSON 报告。
+
 ## 命令和格式
 
 | 命令 | 输入 | 输出 |

@@ -63,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     comparison = commands.add_parser("compare", help="Compare runner metadata and decoded frames.")
     comparison.add_argument("before", type=Path, help="Original runner directory or ZIP.")
     comparison.add_argument("after", type=Path, help="Revised runner directory or ZIP.")
+    comparison.add_argument("--html", type=Path, help="Save an offline review to a new HTML file.")
     comparison.add_argument("--json", action="store_true", help="Write a versioned JSON comparison.")
     comparison.add_argument("--fail-on-change", action="store_true", help="Exit with status 3 if the runners differ.")
 
@@ -130,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     duration = None
     try:
         if args.command == "compare":
-            result = compare(args.before, args.after)
+            result = compare(args.before, args.after, html=args.html)
             print(json.dumps(result, indent=2, sort_keys=True) if args.json else comparison_text(result))
             return 3 if args.fail_on_change and result["changed"] else 0
         if args.command == "batch-check":

@@ -23,6 +23,9 @@ runnerkit = "runnerkit.cli:main"
 [tool.setuptools]
 packages = ["runnerkit"]
 
+[tool.setuptools.package-data]
+runnerkit = ["review.css", "review.js"]
+
 [tool.coverage.run]
 branch = true
 relative_files = true

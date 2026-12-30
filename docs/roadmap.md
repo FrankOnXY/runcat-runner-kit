@@ -36,8 +36,8 @@ Review the actual loop at menu bar size as a separate visual check.
 
 ## Later directions
 
-Feedback on single comparisons could inform batch review or a visual
-comparison of changed frames. Preserve the existing import format and
+Feedback on the [offline frame viewer](compare.md#review-frames-offline)
+could inform batch review and additional playback controls. Preserve the existing import format and
 the ability to work entirely on local files. Hosting, publishing and
 automatic Gallery approval are outside the scope of this command.
 

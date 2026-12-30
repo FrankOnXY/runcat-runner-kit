@@ -27,6 +27,39 @@ Frame 4 -> 4: 1 changed pixel (0.08%), 0 alpha changes, bounds [19, 11, 20, 12]
 
 The left index refers to the original frame and the right index to the revision. Both start at zero, matching the number in the PNG filename. Bounds use the top-left origin. The right and bottom edges are exclusive.
 
+## Review frames offline
+
+Install the current checkout for this feature. The 0.7.0 wheel predates the HTML viewer.
+Using the extracted runner above, create a new report outside both input folders.
+
+```sh
+runnerkit compare examples/lens-monk-run.zip work/lens-monk-run --html work/review.html
+```
+
+Open the file in a browser. It contains both sets of frames and the changed metadata.
+Share it only when those drawings and values can be shared. The viewer works offline
+and uses no external scripts or fonts. Without JavaScript the rows remain readable in order.
+
+1. Start with the first changed row. The timeline numbers the aligned rows from one.
+   The **Before** and **After** panels show the original zero-based frame numbers.
+   **Gap** means an insertion or deletion. **Transparent** marks an existing blank frame.
+2. Inspect the map. Teal marks any alpha change, including a simultaneous color edit.
+   Pink marks RGB-only changes, even under fully transparent pixels. Gray provides context.
+   A width-only edit can have zero changed pixels.
+3. Use **Changes only**, click a row or step with the arrow keys. **Home** and **End**
+   jump to the ends of the selected rows. **Play** loops through that selection at
+   2–24 rows per second. Playback starts on request and pauses when you hide the tab.
+   The rate controls review speed independently of RunCat Neo.
+4. Switch the background or choose 1× to see one image pixel per CSS pixel. If the
+   scaled frame is wider than a panel, pan all three panels together.
+5. Select a hold to return to the full timeline at its first frame. Holds count adjacent
+   frames with identical decoded RGBA bytes. A wrap arrow marks a run across the
+   last-to-first boundary. A still sequence counts as one hold.
+
+`--html` also works alongside `--json` and `--fail-on-change`. It leaves standard output
+and the JSON schema unchanged. A valid difference writes the report before exit 3 when
+that flag is set. Existing files, missing parent directories and invalid inputs return 1.
+
 ## What counts as a change?
 
 - The comparison includes the runner slug, author, rendering type, ordered tag list and each localized display name. Renaming a ZIP file alone leaves its internal slug unchanged. Renaming an editable runner requires matching frame names, as produced by `runnerkit rename`.
