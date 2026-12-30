@@ -152,7 +152,7 @@ jobs:
           plan["order"] = [12, 13, 13, 14]
           pathlib.Path("edit.json").write_text(json.dumps(plan), encoding="utf-8")
           PYTHON
-          "$cli" apply-loop "$sample" edit.json edited > edited.json
+          "$cli" apply-loop "$sample" edited < edit.json > edited.json
           "$cli" check-delivery edited > checked.json
           cmp edited.json checked.json
           python -c 'import json; assert json.load(open("edited.json"))["cycle_ms"] == 128'

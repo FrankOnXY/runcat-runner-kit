@@ -62,7 +62,7 @@ a hold, then choose **Save recipe**. Move the downloaded JSON beside the HTML fi
 From the same working directory, build and verify a new handoff.
 
 ```sh
-runnerkit apply-loop examples/lens-monk-run.zip lens-monk-run.loop.json edited
+runnerkit apply-loop examples/lens-monk-run.zip edited < lens-monk-run.loop.json
 runnerkit check-delivery edited
 ```
 

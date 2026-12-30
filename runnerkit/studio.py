@@ -26,11 +26,7 @@ def source_id(runner: Runner) -> str:
     return key.hexdigest()
 
 
-def _read(path: Path) -> dict:
-    if path.is_symlink() or not path.is_file():
-        raise RunnerError("Choose a regular loop recipe file.")
-    with path.open("rb") as stream:
-        raw = stream.read(MAX_RECIPE + 1)
+def _read(raw: bytes) -> dict:
     if len(raw) > MAX_RECIPE:
         raise RunnerError("The loop recipe exceeds 4 KiB.")
     try:
@@ -39,7 +35,7 @@ def _read(path: Path) -> dict:
         raise RunnerError("Expected a UTF-8 JSON recipe with unique keys.") from error
 
 
-def _plan(runner: Runner, recipe: Path | None, duration: int | None = None) -> dict:
+def _plan(runner: Runner, recipe: bytes | None, duration: int | None = None) -> dict:
     plan = {
         "schema_version": 1,
         "source_sha256": source_id(runner),
@@ -65,7 +61,7 @@ def _plan(runner: Runner, recipe: Path | None, duration: int | None = None) -> d
     return plan
 
 
-def apply_loop(source: Path, recipe: Path, output: Path) -> dict:
+def apply_loop(source: Path, recipe: bytes, output: Path) -> dict:
     runner = load_runner(source)
     plan = _plan(runner, recipe)
     outside_sources(output, (source,))
@@ -87,7 +83,7 @@ def _changes(runner: Runner) -> list[list[int]]:
     return result
 
 
-def write_studio(source: Path, output: Path, duration: int | None = None, recipe: Path | None = None) -> None:
+def write_studio(source: Path, output: Path, duration: int | None = None, recipe: bytes | None = None) -> None:
     if output.suffix.lower() != ".html":
         raise RunnerError("Choose a new .html file for Loop Studio.")
     runner = load_runner(source)
@@ -157,7 +153,7 @@ step="1" required value="{plan['frame_ms']}"> ms</span></label>
 <footer><strong>Build your edit</strong>
 <p>Save the recipe beside the original ZIP. Run this command there with your filenames.
 The output directory must be new. Speed affects playback here only.</p>
-<code>runnerkit apply-loop original.zip {slug}.loop.json edited</code>
+<code>runnerkit apply-loop original.zip edited &lt; {slug}.loop.json</code>
 <p>The recipe stores frame order and preview timing. The HTML contains the artwork.
 No changes are saved automatically.</p></footer>
 </main><script>{script}</script></body></html>"""

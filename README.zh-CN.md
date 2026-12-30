@@ -55,7 +55,7 @@ runnerkit studio examples/lens-monk-run.zip studio.html --duration 32
 用浏览器打开 `studio.html`，选中一帧并点击 **Start here** 可改变起跑姿势。用 **Hold +1** 延长停顿，或用 **Reverse** 倒放。**Speed** 仅改变试跑速度，**Frame duration** 设置导出预览的每帧毫秒数。点击 **Save recipe**，把下载的 JSON 移到 HTML 所在目录，再从同一目录运行以下命令。
 
 ```sh
-runnerkit apply-loop examples/lens-monk-run.zip lens-monk-run.loop.json edited
+runnerkit apply-loop examples/lens-monk-run.zip edited < lens-monk-run.loop.json
 runnerkit check-delivery edited
 ```
 

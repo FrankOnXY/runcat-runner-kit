@@ -4,12 +4,13 @@ from base64 import b64encode
 from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 from html import unescape
-from io import StringIO
+from io import BytesIO, StringIO, TextIOWrapper
 import json
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from runnerkit.archive import from_zip, write_directory
 from runnerkit.cli import main
@@ -26,7 +27,6 @@ class LoopStudioTests(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
         self.runner = from_zip(SAMPLE)
-        self.recipe = self.root / "edit.json"
         self.page = self.root / "studio.html"
         self.output = self.root / "result"
         self.source = self.root / self.runner.slug
@@ -35,11 +35,14 @@ class LoopStudioTests(unittest.TestCase):
             "schema_version": 1, "source_sha256": source_id(self.runner), "frame_ms": 40,
             "order": [7, 8, 8, 3, 7],
         }
-        self.recipe.write_text(json.dumps(self.plan), encoding="utf-8")
+        self.recipe = json.dumps(self.plan).encode()
 
     def invoke(self, *args, status=0):
         out, err = StringIO(), StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
+        with (
+            TextIOWrapper(BytesIO(self.recipe)) as stream, patch("sys.stdin", stream),
+            redirect_stdout(out), redirect_stderr(err),
+        ):
             actual = main(list(map(str, args)))
         self.assertEqual(actual, status, err.getvalue())
         if status:
@@ -83,10 +86,10 @@ class LoopStudioTests(unittest.TestCase):
             self.assertEqual(row, [col[i] for col in matrix])
 
     def test_resume_and_render_preserve_source_pngs_timing_and_metadata(self):
-        self.invoke("studio", self.source, self.page, "--recipe", self.recipe)
+        self.invoke("studio", self.source, self.page, "--resume")
         self.assertEqual(self.load_state()["plan"], self.plan)
         before = SAMPLE.read_bytes()
-        text = self.invoke("apply-loop", SAMPLE, self.recipe, self.output)
+        text = self.invoke("apply-loop", SAMPLE, self.output)
         report = check_delivery(self.output)
         self.assertEqual(json.loads(text), report)
         self.assertEqual(report["cycle_ms"], 200)
@@ -99,7 +102,7 @@ class LoopStudioTests(unittest.TestCase):
         for name, old in zip(rebuilt.names, self.plan["order"], strict=True):
             self.assertEqual(rebuilt.frames[name], self.runner.frames[self.runner.names[old]])
         other = self.root / "repeat"
-        self.invoke("apply-loop", self.source, self.recipe, other)
+        self.invoke("apply-loop", self.source, other)
         for path in self.output.rglob("*"):
             if path.is_file():
                 self.assertEqual(path.read_bytes(), (other / path.relative_to(self.output)).read_bytes())
@@ -107,10 +110,10 @@ class LoopStudioTests(unittest.TestCase):
     def test_refuse_changed_png_or_metadata_even_if_source_count_is_unchanged(self):
         first = self.source / "frames" / self.runner.names[0]
         first.write_bytes(self.runner.frames[self.runner.names[1]])
-        self.assertIn("mismatch", self.invoke("apply-loop", self.source, self.recipe, self.output, status=1))
+        self.assertIn("mismatch", self.invoke("apply-loop", self.source, self.output, status=1))
         first.write_bytes(self.runner.frames[self.runner.names[0]])
         (self.source / "metadata.json").write_bytes(self.runner.metadata_bytes + b" ")
-        self.assertIn("mismatch", self.invoke("studio", self.source, self.page, "--recipe", self.recipe, status=1))
+        self.assertIn("mismatch", self.invoke("studio", self.source, self.page, "--resume", status=1))
         self.assertFalse(self.output.exists())
         self.assertFalse(self.page.exists())
 
@@ -122,10 +125,18 @@ class LoopStudioTests(unittest.TestCase):
         samples += [b"[]", b"{}", b" " * 4097, b'{"a":0,"a":0}', b"\xff", b"[" * 2000]
         for sample in samples:
             with self.subTest(sample=sample[:140]):
-                self.recipe.write_bytes(sample)
-                self.invoke("apply-loop", SAMPLE, self.recipe, self.output, status=1)
+                self.recipe = sample
+                self.invoke("apply-loop", SAMPLE, self.output, status=1)
                 self.assertFalse(self.output.exists())
-        self.invoke("apply-loop", SAMPLE, self.root, self.output, status=1)
+        self.assertFalse(self.output.exists())
+
+    def test_interactive_use_explains_input_redirection(self):
+        err = StringIO()
+        with patch("sys.stdin", None), redirect_stderr(err):
+            code = main(["apply-loop", str(SAMPLE), str(self.output)])
+        self.assertEqual(code, 1)
+        self.assertIn("standard input", err.getvalue())
+        self.assertFalse(self.output.exists())
 
     def test_limits_and_no_overwrite(self):
         self.invoke("studio", SAMPLE, self.page, "--duration", "20")
@@ -136,9 +147,9 @@ class LoopStudioTests(unittest.TestCase):
         self.invoke("studio", SAMPLE, self.root / "bad.txt", status=1)
         self.invoke("studio", SAMPLE, self.root / "bad.html", "--duration", "0", status=1)
         self.invoke("studio", self.source, self.source / "inside.html", status=1)
-        self.invoke("apply-loop", self.source, self.recipe, self.source / "inside", status=1)
+        self.invoke("apply-loop", self.source, self.source / "inside", status=1)
         self.assertFalse((self.source / "inside").exists())
-        self.recipe.write_text(json.dumps({**self.plan, "order": [1] * 30, "frame_ms": 1000}), encoding="utf-8")
-        self.invoke("apply-loop", SAMPLE, self.recipe, self.output)
-        self.invoke("apply-loop", SAMPLE, self.recipe, self.output, status=1)
+        self.recipe = json.dumps({**self.plan, "order": [1] * 30, "frame_ms": 1000}).encode()
+        self.invoke("apply-loop", SAMPLE, self.output)
+        self.invoke("apply-loop", SAMPLE, self.output, status=1)
         self.assertEqual(check_delivery(self.output)["cycle_ms"], 30000)

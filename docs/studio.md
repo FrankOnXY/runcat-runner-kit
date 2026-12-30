@@ -53,13 +53,17 @@ before deleting a pose.
 
 Click **Save recipe** and place the downloaded file beside `studio.html`.
 Closing or reloading the page discards unsaved edits. Resume from the original
-source with a new HTML filename. The recipe and `--duration` are mutually exclusive.
+source with a new HTML filename. `--resume` and `--duration` are mutually exclusive.
 
 ```sh
-runnerkit studio examples/lens-monk-run.zip resumed.html --recipe lens-monk-run.loop.json
-runnerkit apply-loop examples/lens-monk-run.zip lens-monk-run.loop.json edited
+runnerkit studio examples/lens-monk-run.zip resumed.html --resume < lens-monk-run.loop.json
+runnerkit apply-loop examples/lens-monk-run.zip edited < lens-monk-run.loop.json
 runnerkit check-delivery edited
 ```
+
+The shell supplies the recipe as standard input. The examples use the redirection
+syntax of sh, zsh, Bash and Windows Command Prompt. Run them in Command Prompt
+on Windows if your shell does not support `<` redirection.
 
 The input can also be an extracted runner directory. Keep outputs outside it.
 The delivery contains the import ZIP, the Gallery directory with an APNG preview
