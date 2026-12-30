@@ -146,6 +146,9 @@ class LoopStudioTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_limits_and_no_overwrite(self):
+        with patch.object(Path, "resolve", side_effect=RuntimeError("recursive link")):
+            self.assertIn("Cannot resolve", self.invoke("studio", SAMPLE, self.page, status=1))
+        self.assertFalse(self.page.exists())
         self.invoke("studio", SAMPLE, self.page, "--duration", "20")
         self.assertEqual(self.load_state()["plan"]["frame_ms"], 20)
         original = self.page.read_bytes()

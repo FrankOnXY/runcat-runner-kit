@@ -39,8 +39,10 @@ The animation speed setting in RunCat Neo is independent of the preview duration
 
 Use the arrow keys to step across the seam. Space toggles playback on the
 timeline. Undo and redo retain up to 100 edits while the page stays open.
-Use Ctrl+Z or ⌘+Z to undo, adding Shift to redo. Input fields retain their
-own keyboard behavior. Edits stop playback. Hiding the tab also pauses playback.
+Use Ctrl+Z or ⌘+Z to undo, adding Shift to redo. If a frame has keyboard
+focus, these shortcuts move focus to the restored frame. Press an arrow key to
+continue stepping from there. Input fields retain their own keyboard behavior.
+Edits stop playback. Hiding the tab also pauses playback.
 
 **Transitions** counts changed pixel positions using all four decoded RGBA
 channels, including RGB changes under transparent pixels. The last-to-first

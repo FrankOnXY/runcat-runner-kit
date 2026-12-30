@@ -135,6 +135,7 @@ function startStudio() {
     get("undo").disabled = !past.length;
     get("redo").disabled = !future.length;
     for (const button of get("pool").children) button.disabled = n === 30;
+    const refocusFrame = rebuild && track.contains(document.activeElement);
     if (rebuild) track.replaceChildren(...order.map((id, i) => {
       const frame = tile(id, label(i + 1), () => step(i));
       frame.title = "Position " + (i + 1) + " · Source #" + id + " · " + stats.changes[i] + " px to next";
@@ -143,6 +144,7 @@ function startStudio() {
       return frame;
     }));
     select(index);
+    if (refocusFrame) track.children[index].focus();
   }
 
   function commit(next, message) {
