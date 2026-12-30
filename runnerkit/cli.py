@@ -14,6 +14,7 @@ from .delivery import check_delivery, report_bytes, write_delivery
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
+from .studio import apply_loop, write_studio
 
 
 
@@ -59,6 +60,18 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
     analyze.add_argument("source", type=Path)
     analyze.add_argument("--preview", type=Path, help="Add verified preview frame and loop durations.")
+
+    studio = commands.add_parser("studio", help="Create a self-contained loop editor.")
+    studio.add_argument("source", type=Path)
+    studio.add_argument("output", type=Path, help="New HTML file for offline editing.")
+    settings = studio.add_mutually_exclusive_group()
+    settings.add_argument("--duration", type=int, help="Initial preview frame time in ms (default 48).")
+    settings.add_argument("--recipe", type=Path, help="Resume a saved frame sequence.")
+
+    apply = commands.add_parser("apply-loop", help="Build and verify a delivery from a loop recipe.")
+    apply.add_argument("source", type=Path)
+    apply.add_argument("recipe", type=Path)
+    apply.add_argument("output", type=Path, help="New delivery directory.")
 
     comparison = commands.add_parser("compare", help="Compare runner metadata and decoded frames.")
     comparison.add_argument("before", type=Path, help="Original runner directory or ZIP.")
@@ -130,6 +143,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "studio":
+            write_studio(args.source, args.output, args.duration, args.recipe)
+            print(f"Created {args.output}.")
+            return 0
+        if args.command == "apply-loop":
+            report = apply_loop(args.source, args.recipe, args.output)
+            print(report_bytes(report).decode("utf-8"), end="")
+            return 0
         if args.command == "compare":
             result = compare(args.before, args.after, html=args.html)
             print(json.dumps(result, indent=2, sort_keys=True) if args.json else comparison_text(result))

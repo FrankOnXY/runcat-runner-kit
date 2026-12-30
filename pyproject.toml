@@ -24,7 +24,7 @@ runnerkit = "runnerkit.cli:main"
 packages = ["runnerkit"]
 
 [tool.setuptools.package-data]
-runnerkit = ["review.css", "review.js"]
+runnerkit = ["review.css", "review.js", "studio.css", "studio.js"]
 
 [tool.coverage.run]
 branch = true

@@ -48,6 +48,24 @@ The example ZIP has been imported using the native RunCat Neo 1.3.0 importer. In
 
 Open the [39-second walkthrough](https://frankonxy.github.io/runcat-runner-kit/en.html#tutorial) or the [release library](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.7.0) for the import ZIP, Gallery bundle, artwork source, and checksums.
 
+## Edit a loop offline
+
+[Loop Studio](docs/studio.md) is available from the current checkout. Install with
+`python -m pip install .` in a fresh environment. The published 0.7.0 wheel predates these commands.
+
+```sh
+runnerkit studio examples/lens-monk-run.zip studio.html --duration 32
+```
+
+Open `studio.html`, select a pose and choose **Start here**. Try 1.6× playback or add
+a hold, then choose **Save recipe**. Move the downloaded JSON beside the HTML file.
+From the same working directory, build and verify a new handoff.
+
+```sh
+runnerkit apply-loop examples/lens-monk-run.zip lens-monk-run.loop.json edited
+runnerkit check-delivery edited
+```
+
 ## Compare revisions
 
 This command requires Runner Kit 0.7.0 or later. If the release page still lists an older version, follow the [checkout instructions](CONTRIBUTING.md#set-up-a-checkout) in a fresh environment. Compare the quick-start output with the original sample.

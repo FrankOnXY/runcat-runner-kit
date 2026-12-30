@@ -1,0 +1,106 @@
+:root {
+  color-scheme: light;
+  --ink: #262624;
+  --paper: #f6f5f1;
+  --line: #deddd6;
+  --dim: #64645f;
+  --red: #bb4222;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 14px/1.5 system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+main { max-width: 1096px; padding: 0 24px; margin: auto; overflow-wrap: anywhere }
+header, .tools, .heading, .row, .transport, label, .stat, .bars > div {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+header { padding: 18px 0; border-bottom: 1px solid var(--line); color: var(--dim) }
+header strong { font-size: 17px; color: var(--ink); padding-right: 13px; border-right: 1px solid #cac9c2; letter-spacing: -.5px }
+.mark { color: var(--red); margin-right: 5px }
+header small { margin-left: auto; font: 12px var(--mono) }
+header small::before { content: "●"; color: #29816a; margin-right: 7px }
+.heading, .row, .transport, .stat, .time { justify-content: space-between }
+.heading { margin: 22px 0 }
+h1, h2 { line-height: 1.2; margin: 0 }
+h1 { font-size: clamp(26px, 4vw, 34px); letter-spacing: -.05em; margin-bottom: 4px }
+h2 { font-size: 17px; letter-spacing: -.03em }
+.tools { gap: 6px }
+button, input, select {
+  font: 550 13px system-ui, sans-serif;
+  background: white; color: var(--ink); border: 1px solid #cccac1;
+  padding: 0 12px; min-height: 35px; border-radius: 7px;
+}
+button, summary, select { cursor: pointer }
+input { width: 82px; padding: 0 7px; font: 14px var(--mono) }
+button:disabled { color: #898881; background: #f5f4f1; cursor: default }
+button:enabled:hover { background: #f0eee9; border-color: #989689 }
+button.primary { background: var(--red); color: white; border-color: var(--red) }
+button.primary:enabled:hover { background: #943115 }
+:focus-visible { outline: 3px solid #3064b7; outline-offset: 2px }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px }
+section, details { background: white; border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.monitor { display: flex; flex-direction: column }
+.stage {
+  position: relative; min-height: 236px; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+  background: radial-gradient(circle, #cbc9bd .85px, transparent 1px) 0 0/14px 14px #fbfaf7;
+}
+.stage > :not(img) { position: absolute; top: 15px; font: 12px var(--mono); color: var(--dim); letter-spacing: 1px }
+.stamp { left: 17px }
+#counter { right: 17px }
+img { image-rendering: pixelated }
+#hero { height: 180px; max-width: 100%; object-fit: contain; min-width: 0 }
+.bars { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line) }
+.bars > div { justify-content: center; font: 12px var(--mono); min-height: 38px; color: var(--dim) }
+.bars > div:last-child { background: #282a30; color: #eae9e7 }
+.bars img { height: 18px; width: auto }
+.monochrome #light { filter: brightness(0) }
+.monochrome #dark { filter: brightness(0) invert(1) }
+.transport { padding: 14px 18px }
+#play { min-width: 85px; color: white; background: var(--ink) }
+.settings, .sequence { padding: 20px }
+.time { margin: 16px 0 8px }
+.sub, p, #message { font-size: 13px; color: var(--dim) }
+p { margin: 6px 0 0 }
+.settings h2 + .stat { margin-top: 14px }
+.settings h2:nth-of-type(2) { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line) }
+.stat { margin: 7px 0 }
+.stat strong { font: 600 14px var(--mono) }
+#jump { width: 100%; margin: 8px 0 3px; color: var(--red); background: #fff7f1; border-color: #ebc9b8 }
+#readout { font: 12px var(--mono); text-align: center }
+.sequence, details { margin-top: 14px }
+.edit { margin: 14px 0 }
+#track, #pool { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px }
+#track { margin: 0 0 12px }
+#track button, #pool button {
+  position: relative; display: flex; flex-direction: column; gap: 4px;
+  align-items: center; justify-content: center;
+  padding: 7px 2px; color: var(--dim); background: #f7f6f2; border-color: transparent;
+  font: 12px var(--mono); min-width: 0;
+}
+#track img, #pool img { height: 36px; max-width: 100%; object-fit: contain }
+#track button:hover, #pool button:enabled:hover { border-color: #a7a59a }
+#track button[aria-current] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); background: #fff1e5; color: var(--red) }
+#track .hold::after { content: "Ⅱ"; position: absolute; right: 4px; top: 2px; color: var(--red) }
+#pool button:disabled { opacity: .5 }
+details { padding: 15px 20px }
+summary { font-weight: 600 }
+#pool { margin-top: 14px }
+footer { padding: 22px 0 34px }
+code { display: block; margin: 10px 0; font: 13px/1.6 var(--mono) }
+@media (max-width: 920px) {
+  #track, #pool { grid-template-columns: repeat(8, minmax(0, 1fr)) }
+  .layout { grid-template-columns: minmax(0, 1fr) 282px }
+  .settings, .sequence, details { padding: 14px }
+  .transport { padding: 12px }
+}
+@media (max-width: 720px) {
+  main { padding: 0 12px }
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  .heading { margin: 14px 0 }
+  .stage { min-height: 220px; grid-template-columns: minmax(0, 1fr) }
+  #track, #pool { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  button, select { padding-inline: 8px }
+  .settings h2:nth-of-type(2) { margin-top: 12px; padding-top: 12px }
+}
