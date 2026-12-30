@@ -14,6 +14,7 @@ from .delivery import check_delivery, report_bytes, write_delivery
 from .gallery import check_submission, export_gallery, verify_preview
 from .metadata import RunnerError, metadata_template
 from .release import verify_release
+from .studio import MAX_RECIPE, apply_loop, write_studio
 
 
 
@@ -42,6 +43,12 @@ def _print_report(runner: Runner, duration: int | None, structured: bool) -> Non
     print(f"{name} · {len(runner.names)} frames · {width}×{height} · {runner.metadata['type']}")
 
 
+def _recipe_input() -> bytes:
+    if sys.stdin is None or sys.stdin.isatty():
+        raise RunnerError("Provide the saved loop recipe on standard input, e.g. < edit.json.")
+    return sys.stdin.buffer.read(MAX_RECIPE + 1)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     try:
@@ -59,6 +66,18 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="Report frame statistics without editing the runner.")
     analyze.add_argument("source", type=Path)
     analyze.add_argument("--preview", type=Path, help="Add verified preview frame and loop durations.")
+
+    studio = commands.add_parser("studio", help="Create a self-contained loop editor.")
+    studio.add_argument("source", type=Path)
+    studio.add_argument("output", type=Path, help="New HTML file for offline editing.")
+    settings = studio.add_mutually_exclusive_group()
+    settings.add_argument("--duration", type=int, help="Initial preview frame time in ms (default 48).")
+    settings.add_argument("--resume", action="store_true", help="Resume a JSON recipe from standard input.")
+
+    apply = commands.add_parser("apply-loop", help="Build a delivery from a JSON recipe on standard input.",
+                                description="Read the saved JSON recipe from standard input, e.g. < edit.json.")
+    apply.add_argument("source", type=Path)
+    apply.add_argument("output", type=Path, help="New delivery directory.")
 
     comparison = commands.add_parser("compare", help="Compare runner metadata and decoded frames.")
     comparison.add_argument("before", type=Path, help="Original runner directory or ZIP.")
@@ -130,6 +149,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     duration = None
     try:
+        if args.command == "studio":
+            write_studio(args.source, args.output, args.duration, _recipe_input() if args.resume else None)
+            print(f"Created {args.output}.")
+            return 0
+        if args.command == "apply-loop":
+            report = apply_loop(args.source, _recipe_input(), args.output)
+            print(report_bytes(report).decode("utf-8"), end="")
+            return 0
         if args.command == "compare":
             result = compare(args.before, args.after, html=args.html)
             print(json.dumps(result, indent=2, sort_keys=True) if args.json else comparison_text(result))

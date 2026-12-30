@@ -49,7 +49,8 @@ def main() -> None:
             ],
         )
         source_files = ("tools/draw_lens_monk.py", "tools/inspect_runner.py", "tools/build_runner.py",
-                        "README.md", "LICENSE", "pyproject.toml", "runnerkit/review.css", "runnerkit/review.js")
+                        "README.md", "LICENSE", "pyproject.toml", "runnerkit/review.css", "runnerkit/review.js",
+                        "runnerkit/studio.css", "runnerkit/studio.js")
         archive_files(
             output / "lens-monk-artwork-source.zip",
             [(name, (ROOT / name).read_bytes()) for name in source_files]

@@ -1,10 +1,7 @@
 """Render a self-contained, read-only comparison from validated inputs."""
 
-from base64 import b64encode
-from hashlib import sha256
 from html import escape
 from importlib.resources import files
-from io import BytesIO
 import json
 from pathlib import Path
 
@@ -12,16 +9,8 @@ from PIL import Image, ImageChops
 
 from .archive import Runner, new_output
 from .metadata import RunnerError
+from .offline import digest, outside_sources, png_url
 from .pixels import canvas, change_masks
-
-
-def _png(image: Image.Image, width: int) -> str:
-    # Start fresh to discard source text, profiles and other PNG ancillary data.
-    clean = Image.new("RGBA", (width, image.height))
-    clean.paste(image)
-    data = BytesIO()
-    clean.save(data, format="PNG")
-    return "data:image/png;base64," + b64encode(data.getvalue()).decode("ascii")
 
 
 def _overlay(left: Image.Image, right: Image.Image) -> Image.Image:
@@ -63,7 +52,7 @@ def _loop(side: str, runner: Runner, report: dict) -> str:
 
 
 def _panel(title: str, caption: str, image: Image.Image | None, width: int) -> str:
-    content = "No frame" if image is None else f'<img alt="{title} {caption}" src="{_png(image, width)}">'
+    content = "No frame" if image is None else f'<img alt="{title} {caption}" src="{png_url(image, width)}">'
     return (f'<figure><figcaption>{title} <span>{caption}</span></figcaption>'
             f'<div class="stage">{content}</div></figure>')
 
@@ -109,10 +98,6 @@ def _metadata(changes: dict) -> str:
             f'<tbody>{"".join(rows)}</tbody></table></details>')
 
 
-def _digest(source: str) -> str:
-    return b64encode(sha256(source.encode()).digest()).decode("ascii")
-
-
 def _render(report: dict, before: Runner, after: Runner) -> str:
     css = files("runnerkit").joinpath("review.css").read_text(encoding="utf-8")
     script = files("runnerkit").joinpath("review.js").read_text(encoding="utf-8")
@@ -128,7 +113,7 @@ def _render(report: dict, before: Runner, after: Runner) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:;
-style-src 'sha256-{_digest(css)}'; script-src 'sha256-{_digest(script)}'; base-uri 'none'; form-action 'none'">
+style-src 'sha256-{digest(css)}'; script-src 'sha256-{digest(script)}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{name} · Frame review</title><style>{css}</style></head>
 <body><main>
@@ -167,13 +152,7 @@ Playback uses the review speed. Use ← / → to step, Home / End to jump.</foot
 def write_review(output: Path, inputs: tuple[Path, Path], report: dict, before: Runner, after: Runner) -> None:
     if output.suffix.lower() != ".html":
         raise RunnerError("Choose a new .html file for the comparison.")
-    try:
-        parent = output.parent.resolve(strict=True)
-        for path in inputs:
-            if path.is_dir() and any(path.samefile(p) for p in (parent, *parent.parents)):
-                raise RunnerError("Choose a report path outside both runner directories.")
-    except RuntimeError as error:
-        raise RunnerError("Cannot resolve the report path.") from error
+    outside_sources(output, inputs)
     data = _render(report, before, after).encode("utf-8", errors="backslashreplace")
     with new_output(output) as stream:
         stream.write(data)

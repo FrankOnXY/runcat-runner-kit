@@ -5,7 +5,7 @@
 This twelve-month plan guides prioritization from December 2026. It may change in response to feedback and carries no delivery dates.
 
 - **First six months.** Review comparison reports on long holds and frame insertions. Prioritize clearer diagnostics for invalid inputs and test upgrade paths with older delivery folders.
-- **Following six months.** Evaluate a side-by-side visual diff and batch reports based on creator feedback. Keep the import format compatible and document any report schema changes.
+- **Following six months.** Evaluate batch reports and refine loop editing based on creator feedback. Keep the import format compatible and document any report schema changes.
 - **Throughout the year.** Maintain offline creation and verification, test the supported Python versions and track changes in the Gallery format. We do not plan to host user artwork, automate Gallery approval or replace the native RunCat Neo importer.
 
 ## Review the 0.7.0 workflow

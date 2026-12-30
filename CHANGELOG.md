@@ -7,6 +7,10 @@ files for submission.
 
 ## Unreleased
 
+- Edit an existing loop offline with `runnerkit studio`. Save a recipe and use
+  `runnerkit apply-loop` to build a verified delivery from the original PNGs.
+- Detect more local links inside nested Markdown and across title line breaks.
+
 - Save an offline, aligned frame review with `runnerkit compare --html review.html`.
   Inspect pixel differences, loop holds and metadata alongside the existing text or JSON output.
 - Improve local Markdown checks for escaped labels, code spans and block boundaries.

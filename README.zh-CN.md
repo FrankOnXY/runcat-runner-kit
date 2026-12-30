@@ -44,6 +44,23 @@ runnerkit pack lens-monk-run lens-monk-run.zip
 
 [39 秒使用视频](https://frankonxy.github.io/runcat-runner-kit/#tutorial)展示实际命令输出。[构件下载](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.7.0)提供导入 ZIP、投稿目录、绘制源码和校验和。
 
+## 离线编排动画
+
+[Loop Studio](docs/studio.md) 随当前源码提供。请在新的虚拟环境里运行 `python -m pip install .`，已发布的 0.7.0 安装包尚未包含这组命令。
+
+```sh
+runnerkit studio examples/lens-monk-run.zip studio.html --duration 32
+```
+
+用浏览器打开 `studio.html`，选中一帧并点击 **Start here** 可改变起跑姿势。用 **Hold +1** 延长停顿，或用 **Reverse** 倒放。**Speed** 仅改变试跑速度，**Frame duration** 设置导出预览的每帧毫秒数。点击 **Save recipe**，把下载的 JSON 移到 HTML 所在目录，再从同一目录运行以下命令。
+
+```sh
+runnerkit apply-loop examples/lens-monk-run.zip edited < lens-monk-run.loop.json
+runnerkit check-delivery edited
+```
+
+输出到全新的 `edited` 文件夹。导入 RunCat Neo 时选择其中的 ZIP。重新打开编排时，使用原始素材和保存的 JSON。
+
 ## 比较两版跑者
 
 该命令需要 0.7.0 或更高版本。如果发行页仍显示旧版，可按[源码安装指南](CONTRIBUTING.md#set-up-a-checkout)在新环境中试用。用上一步生成的 ZIP 与原始样例对比。

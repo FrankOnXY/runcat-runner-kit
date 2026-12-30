@@ -9,6 +9,16 @@ The CLI processes local metadata, images and archives. A valid runner may still 
 - **Separate input from output.** Use a fresh output path and work without administrator rights. Keep temporary files scoped to one operation. Check that an error leaves a pre-existing file intact and produces an actionable diagnostic. The [delivery tests](../tests/test_creator_workflow.py) illustrate this contract.
 - **Limit exposure.** There is no runner upload service or remote login. Treat locally supplied paths as belonging to the operator. Do not run the CLI with elevated privileges on a directory writable by unrelated users.
 
+## Offline loop editing
+
+Loop Studio passes a recipe through standard input to `apply-loop` or
+`studio --resume`. The CLI reads at most 4097 bytes to reject input larger
+than 4 KiB. The recipe accepts only a schema version, source digest,
+frame interval and bounded array of source indices. It cannot select
+a filesystem path. The operator supplies the original runner and a new
+output location separately. Only share generated HTML when the source
+artwork may be shared.
+
 ## Distribution and trust
 
 Starting with 0.7.0, [verify each signature](signatures.md) against the expected repository, workflow, tag and commit before installing a release. The automated source snapshots on the release page are outside the set of signed project assets.
