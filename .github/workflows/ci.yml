@@ -136,8 +136,10 @@ jobs:
           "$cli" compare "$sample" rebuilt.zip --json --fail-on-change > round-trip.json
           python -c 'import json; r=json.load(open("round-trip.json")); assert r["schema_version"] == 1 and r["changed"] is False and r["summary"]["unchanged"] == 24'
           status=0
-          "$cli" compare lens-monk-run renamed.zip --json --fail-on-change > changed.json || status=$?
+          "$cli" compare lens-monk-run renamed.zip --html review.html --json --fail-on-change > changed.json || status=$?
           test "$status" -eq 3
+          grep -q "data:image/png;base64," review.html
+          grep -q "Content-Security-Policy" review.html
           python -c 'import json; r=json.load(open("changed.json")); assert r["changed"] is True and "slug" in r["metadata_changes"]'
           "$cli" deliver "$sample" delivery --duration 32 > runner-delivery.json
           "$cli" check-delivery delivery > verified-delivery.json

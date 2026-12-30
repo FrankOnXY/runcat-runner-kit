@@ -58,6 +58,8 @@ runnerkit compare examples/lens-monk-run.zip lens-monk-run.zip --fail-on-change
 
 A round trip should exit with 0. A change to the slug, metadata or decoded frames returns 3 with this flag. Use the [JSON report](docs/compare.md) to locate the affected frames.
 
+**Available from a checkout.** Install the current source to try the [offline frame viewer](docs/compare.md#review-frames-offline). Append `--html review.html` to save a side-by-side timeline with pixel differences, playback and loop holds. Choose a new file outside both input directories. The published 0.7.0 wheel supports text and JSON only.
+
 ## Commands
 
 | Command | Input | Result |

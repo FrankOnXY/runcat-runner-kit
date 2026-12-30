@@ -4,12 +4,14 @@ from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 from .analysis import alpha_summary
 from .archive import Runner
 from .batch import load_runner
 from .metadata import RunnerError
+from .pixels import change_masks
+from .review import write_review
 
 
 def _load(path: Path, side: str) -> Runner:
@@ -78,22 +80,9 @@ def _align(before: list[Image.Image], after: list[Image.Image]) -> Iterator[tupl
             j += 1
 
 
-def _canvas(image: Image.Image, width: int) -> Image.Image:
-    if image.width == width:
-        return image
-    padded = Image.new("RGBA", (width, image.height))
-    padded.paste(image)
-    return padded
-
-
 def _pixel_changes(before: Image.Image, after: Image.Image) -> dict:
-    # The runner format fixes height at 36. Extend narrower frames on the right.
-    width = max(before.width, after.width)
-    delta = ImageChops.difference(_canvas(before, width), _canvas(after, width))
-    red, green, blue, alpha = delta.split()
-    # RGBA.getbbox() defaults to the alpha band and misses RGB-only edits.
-    mask = ImageChops.lighter(ImageChops.lighter(red, green), ImageChops.lighter(blue, alpha))
-    area = width * delta.height
+    mask, alpha = change_masks(before, after)
+    area = mask.width * mask.height
     count = area - mask.histogram()[0]
     return {
         "changed_pixels": count,
@@ -103,7 +92,7 @@ def _pixel_changes(before: Image.Image, after: Image.Image) -> dict:
     }
 
 
-def compare(before_path: Path, after_path: Path) -> dict:
+def compare(before_path: Path, after_path: Path, *, html: Path | None = None) -> dict:
     before = _load(before_path, "Before")
     after = _load(after_path, "After")
     old, new = _fields(before), _fields(after)
@@ -119,7 +108,7 @@ def compare(before_path: Path, after_path: Path) -> dict:
         frames.append(frame)
 
     counts = Counter(frame["status"] for frame in frames)
-    return {
+    report = {
         "schema_version": 1,
         "changed": bool(metadata or counts["added"] or counts["removed"] or counts["modified"]),
         "before": _description(before),
@@ -128,6 +117,9 @@ def compare(before_path: Path, after_path: Path) -> dict:
         "summary": {key: counts[key] for key in ("unchanged", "modified", "added", "removed")},
         "frames": frames,
     }
+    if html is not None:
+        write_review(html, (before_path, after_path), report, before, after)
+    return report
 
 
 def comparison_text(report: dict) -> str:

@@ -5,6 +5,12 @@ To update the CLI, install the desired wheel in a compatible Python environment.
 For RunCat Neo, use the runner import ZIP. The Gallery archive contains extra
 files for submission.
 
+## Unreleased
+
+- Save an offline, aligned frame review with `runnerkit compare --html review.html`.
+  Inspect pixel differences, loop holds and metadata alongside the existing text or JSON output.
+- Improve local Markdown checks for escaped labels, code spans and block boundaries.
+
 ## [0.7.0](https://github.com/FrankOnXY/runcat-runner-kit/releases/tag/v0.7.0) · Compare runner revisions
 
 The CLI now requires Python 3.11 or later and Pillow 13. Python 3.10 users

@@ -1,9 +1,12 @@
 """Creator-facing comparison behavior for validated ZIPs and directories."""
 
+from base64 import b64decode, b64encode
 from contextlib import redirect_stderr, redirect_stdout
-from io import StringIO
+from hashlib import sha256
+from io import BytesIO, StringIO
 import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -15,6 +18,7 @@ from runnerkit.archive import from_directory, pack
 from runnerkit.cli import main
 from runnerkit.comparison import compare
 from runnerkit.metadata import metadata_template
+from runnerkit.review import _holds
 
 SAMPLE = Path(__file__).resolve().parents[1] / "examples/lens-monk-run.zip"
 
@@ -202,3 +206,124 @@ class ComparisonTests(unittest.TestCase):
         first = self.invoke(SAMPLE, SAMPLE, "--json", "--fail-on-change")
         self.assertEqual(first, self.invoke(SAMPLE, SAMPLE, "--json", "--fail-on-change"))
         self.assertEqual(json.loads(first)["summary"]["unchanged"], 24)
+
+    def test_html_matches_json_alignment_and_exit_code(self):
+        before = self.folder("before")
+        after = self.folder("after", (1, 8, 2, 3))
+        output = self.root / "review.html"
+        result = self.invoke(before, after, "--json", "--fail-on-change", "--html", output, status=3)
+        self.assertEqual(result, self.invoke(before, after, "--json"))
+        html = output.read_text(encoding="utf-8")
+        self.assertNotIn(str(self.root), html)
+        self.assertIn('id="row-1" data-status="added"', html)
+        self.assertIn("Before <span>Gap</span>", html)
+        self.assertIn("After <span>#1</span>", html)
+        self.assertEqual(html.count("<article "), 4)
+        reverse = self.root / "reverse.html"
+        self.assertEqual(self.invoke(after, before, "--html", reverse), self.invoke(after, before))
+        self.assertIn("After <span>Gap</span>", reverse.read_text(encoding="utf-8"))
+
+    def test_html_is_deterministic_offline_and_uses_pinned_assets(self):
+        first = self.root / "a.html"
+        second = self.root / "b.html"
+        for path in (first, second):
+            self.invoke(SAMPLE, SAMPLE, "--fail-on-change", "--html", path)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+        html = first.read_text(encoding="utf-8")
+        self.assertEqual(html.count("data:image/png;base64,"), 48)
+        self.assertIn("default-src 'none'", html)
+        for element in ("script", "style"):
+            code, = re.findall(f"<{element}>(.*?)</{element}>", html, re.S)
+            digest = b64encode(sha256(code.encode()).digest()).decode()
+            self.assertIn(f"{element}-src 'sha256-{digest}'", html)
+        self.assertNotIn('src="http', html)
+        self.assertIn("Metadata unchanged", html)
+
+    def test_html_metadata_is_text_and_png_ancillary_data_is_discarded(self):
+        before, after = self.folder("before"), self.folder("after")
+        meta = after / "metadata.json"
+        data = json.loads(meta.read_bytes())
+        data["author"] = "</script><img src=x> & 乙"
+        meta.write_text(json.dumps(data), encoding="utf-8")
+        info = PngInfo()
+        info.add_text("Comment", "Irrelevant private comment")
+        Image.new("RGBA", (10, 36), (1, 0, 0, 255)).save(after / "frames/demo-frame-0.png", pnginfo=info)
+        output = self.root / "test.html"
+        self.invoke(before, after, "--html", output, "--fail-on-change", status=3)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn("&lt;/script&gt;&lt;img src=x&gt; &amp; 乙", html)
+        self.assertEqual(html.count("</script>"), 1)
+        self.assertEqual(html.count("Identical pixels"), 3)
+        for payload in re.findall('data:image/png;base64,([^"]+)', html):
+            self.assertNotIn(b"private comment", b64decode(payload))
+
+    def test_difference_map_marks_invisible_rgb_and_prioritizes_alpha(self):
+        before, after = self.folder("before"), self.folder("after")
+        blank = Image.new("RGBA", (10, 36))
+        blank.save(before / "frames/demo-frame-0.png")
+        blank.putpixel((0, 0), (1, 0, 0, 0))
+        blank.putpixel((3, 4), (4, 0, 0, 1))
+        blank.save(after / "frames/demo-frame-0.png")
+        output = self.root / "changes.html"
+        self.invoke(before, after, "--html", output)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn("#0 · Transparent", html)
+        self.assertIn("2 px changed · 1 RGB only · 1 alpha · Bounds [0, 0, 4, 5]", html)
+        overlay = re.findall('data:image/png;base64,([^"]+)', html)[2]
+        with Image.open(BytesIO(b64decode(overlay))) as image:
+            self.assertEqual(image.getpixel((0, 0)), (217, 51, 113, 255))
+            self.assertEqual(image.getpixel((3, 4)), (0, 135, 121, 255))
+            self.assertEqual(image.getpixel((5, 5))[3], 0)
+
+    def test_different_width_uses_transparent_padding_without_stretching(self):
+        before, after = self.folder("before"), self.folder("after", width=13)
+        wide = Image.new("RGBA", (13, 36))
+        wide.paste(Image.new("RGBA", (10, 36), (1, 0, 0, 255)))
+        wide.save(after / "frames/demo-frame-0.png")
+        output = self.root / "review.html"
+        self.invoke(before, after, "--html", output)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn("Canvas width only", html)
+        payload = re.findall('data:image/png;base64,([^"]+)', html)[0]
+        with Image.open(BytesIO(b64decode(payload))) as image:
+            self.assertEqual(image.size, (13, 36))
+            self.assertEqual(image.getpixel((9, 0))[3], 255)
+            self.assertEqual(image.getpixel((10, 0))[3], 0)
+
+    def test_loop_holds_keep_their_original_indices_across_seams_and_gaps(self):
+        before = self.folder("before", (1, 1, 2, 3, 3, 1))
+        after = self.folder("after", (4, 4, 4))
+        self.assertEqual(_holds(from_directory(before).images), [(3, 2), (5, 3)])
+        self.assertEqual(_holds(from_directory(after).images), [(0, 3)])
+        output = self.root / "holds.html"
+        self.invoke(before, after, "--html", output)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn('#5 ↻ #1 · 3 frames', html)
+        self.assertIn('Entire loop · 3 frames', html)
+        self.assertIn('href="#row-3">#3–4 · 2 frames', html)
+
+    def test_invalid_or_existing_output_cannot_change_inputs(self):
+        before, after = self.folder("before"), self.folder("after")
+        existing = self.root / "old.html"
+        existing.write_bytes(b"keep")
+        for path in (existing, before / "inside.html", after / "frames/inside.html",
+                     self.root / "missing/report.html", self.root / "bad.txt"):
+            with self.subTest(path=path):
+                self.invoke(before, after, "--html", path, "--json", status=1)
+                if path != existing:
+                    self.assertFalse(path.exists())
+        self.assertEqual(existing.read_bytes(), b"keep")
+        output = self.root / "partial.html"
+        self.invoke(before, self.root / "missing.zip", "--html", output, status=1)
+        self.assertFalse(output.exists())
+
+    def test_report_cannot_follow_a_directory_alias_into_an_input(self):
+        before = self.folder("before")
+        alias = self.root / "alias"
+        try:
+            alias.symlink_to(before / "frames", target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f"Directory links unavailable on this host: {error}")
+        error = self.invoke(before, SAMPLE, "--html", alias / "inside.html", status=1)
+        self.assertIn("outside both", error)
+        self.assertFalse((before / "frames/inside.html").exists())
