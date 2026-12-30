@@ -105,7 +105,7 @@
 
   document.addEventListener("keydown", event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        event.target.closest("select, input, summary") || event.defaultPrevented) return;
+        event.target.closest("select, input:not([type=checkbox]), summary") || event.defaultPrevented) return;
     const moves = {ArrowLeft: () => step(-1), ArrowRight: () => step(1),
       Home: () => show(visible[0]), End: () => show(visible[visible.length - 1])};
     if (!Object.hasOwn(moves, event.key)) return;
